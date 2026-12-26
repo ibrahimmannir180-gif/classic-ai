@@ -1,33 +1,44 @@
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Classic AI</title><style>body{font-family:sans-serif;margin:0;background:#111;color:#fff}header{padding:15px;font-size:22px;font-weight:bold}#chat{padding:15px;padding-bottom:90px}.msg{padding:10px 14px;margin:8px 0;border-radius:15px;max-width:80%;white-space:pre-wrap}.user{background:#7b2ff7;margin-left:auto}.ai{background:#222}form{position:fixed;bottom:0;left:0;right:0;display:flex;padding:10px;background:#000}input{flex:1;padding:12px;border-radius:20px;border:0}button{padding:12px 16px;margin-left:6px;border:0;border-radius:20px;background:#7b2ff7;color:#fff}</style></head><body>
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Classic AI</title><style>body{font-family:sans-serif;margin:0;background:#111;color:#fff}header{padding:15px;font-size:22px;font-weight:bold}#chat{padding:15px;padding-bottom:90px}.msg{padding:10px 14px;margin:8px 0;border-radius:15px;max-width:80%;white-space:pre-wrap}.msg img{max-width:100%;border-radius:10px}.user{background:#7b2ff7;margin-left:auto}.ai{background:#222}form{position:fixed;bottom:0;left:0;right:0;display:flex;padding:10px;background:#000}input{flex:1;padding:12px;border-radius:20px;border:0;min-width:0}button{padding:12px 14px;margin-left:6px;border:0;border-radius:20px;background:#7b2ff7;color:#fff}</style></head><body>
 <header>✨ Classic AI</header>
-<div id="chat"><div class="msg ai">Hello! I am Classic AI. Ask me anything.</div></div>
-<form id="f"><input id="t" placeholder="Message Classic AI..." autocomplete="off"><button type="button" id="c">Clear</button><button>Send</button></form>
+<div id="chat"><div class="msg ai">Hello! I am Classic AI. Ask me anything, or upload an image 📷</div></div>
+<form id="f"><input type="file" id="pic" accept="image/*" hidden><button type="button" id="up">📷</button><input id="t" placeholder="Message Classic AI..." autocomplete="off"><button type="button" id="c">Clear</button><button>Send</button></form>
 <script>
-const KEY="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";
+const KEY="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*;
 const MODELS=["openai/gpt-oss-120b","openai/gpt-oss-20b","qwen/qwen3.8-27b"];
 let history=[{role:"system",content:"You are Classic AI, a friendly helpful assistant. Reply in the user's language, simple and clear."}];
+let imgData="";
 const chat=document.getElementById('chat');
-function save(){localStorage.setItem('classicChat',chat.innerHTML);localStorage.setItem('classicHistory',JSON.stringify(history));}
+function save(){localStorage.setItem('classicChat',chat.innerHTML.replace(/src="data:[^"]+"/g,'src=""'));localStorage.setItem('classicHistory',JSON.stringify(history));}
 function add(text,cls){let d=document.createElement('div');d.className='msg '+cls;d.textContent=text;chat.appendChild(d);window.scrollTo(0,document.body.scrollHeight);save();return d;}
 let saved=localStorage.getItem('classicChat');if(saved)chat.innerHTML=saved;
 let savedH=localStorage.getItem('classicHistory');if(savedH)history=JSON.parse(savedH);
-document.getElementById('c').onclick=()=>{localStorage.removeItem('classicChat');localStorage.removeItem('classicHistory');history=history.slice(0,1);chat.innerHTML='<div class="msg ai">Hello! I am Classic AI. Ask me anything.</div>';save();};
+document.getElementById('c').onclick=()=>{localStorage.removeItem('classicChat');localStorage.removeItem('classicHistory');history=history.slice(0,1);chat.innerHTML='<div class="msg ai">Hello! I am Classic AI. Ask me anything, or upload an image 📷</div>';save();};
+document.getElementById('up').onclick=()=>document.getElementById('pic').click();
+document.getElementById('pic').onchange=e=>{let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{imgData=r.result;let d=add('','user');d.innerHTML='<img src="'+imgData+'">';save();};r.readAsDataURL(file);};
 document.getElementById('f').onsubmit=async e=>{
 e.preventDefault();
-let text=document.getElementById('t').value.trim();if(!text)return;
+let text=document.getElementById('t').value.trim();
+if(!text&&!imgData)return;
+if(!text)text="Describe this image.";
 document.getElementById('t').value='';
-add(text,'user');history.push({role:"user",content:text});
+add(text,'user');
+let content=imgData?[{type:"text",text:text},{type:"image_url",image_url:{url:imgData}}]:text;
+history.push({role:"user",content:content});
+let models=imgData?["qwen/qwen3.8-27b"]:MODELS;
+imgData="";
 let loading=add('Thinking...','ai');
-for(let i=0;i<MODELS.length;i++){
+for(let i=0;i<models.length;i++){
 try{
-let res=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+KEY},body:JSON.stringify({model:MODELS[(history.length+i)%3],messages:history.slice(-21)})});
+let res=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+KEY},body:JSON.stringify({model:models[(history.length+i)%models.length],messages:history.slice(-21)})});
 const data=await res.json();
 if(!data.choices)continue;
 let reply=data.choices[0].message.content;
 loading.textContent=reply;
+history[history.length-1].content=text;
 history.push({role:"assistant",content:reply});save();return;
 }catch(err){}
 }
+history[history.length-1].content=text;
 loading.textContent='Please wait 1 minute and send again.';
 };
 </script></body></html>
