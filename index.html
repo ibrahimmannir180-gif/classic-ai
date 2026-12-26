@@ -1,7 +1,7 @@
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Classic AI</title><style>body{font-family:sans-serif;margin:0;background:#111;color:#fff}header{padding:15px;font-size:22px;font-weight:bold}#chat{padding:15px;padding-bottom:90px}.msg{padding:10px 14px;margin:8px 0;border-radius:15px;max-width:80%;white-space:pre-wrap}.msg img{max-width:100%;border-radius:10px}.user{background:#7b2ff7;margin-left:auto}.ai{background:#222}form{position:fixed;bottom:0;left:0;right:0;display:flex;padding:10px;background:#000}input{flex:1;padding:12px;border-radius:20px;border:0;min-width:0}button{padding:12px 14px;margin-left:6px;border:0;border-radius:20px;background:#7b2ff7;color:#fff}</style></head><body>
 <header>✨ Classic AI</header>
 <div id="chat"><div class="msg ai">Hello! I am Classic AI. Ask me anything, or upload an image 📷</div></div>
-<form id="f"><input type="file" id="pic" accept="image/*" hidden><button type="button" id="up">📷</button><input id="t" placeholder="Message Classic AI..." autocomplete="off"><button type="button" id="c">Clear</button><button>Send</button></form>
+<form id="f"><input type="file" id="pic" accept="image/*" hidden><button type="button" id="up"><label for="pic" style="padding:12px 14px;margin-right:6px;border-radius:20px;background:#7b2ff7;color:#fff">📷</label></button><input id="t" placeholder="Message Classic AI..." autocomplete="off"><button type="button" id="c">Clear</button><button>Send</button></form>
 <script>
 const KEY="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*;
 const MODELS=["openai/gpt-oss-120b","openai/gpt-oss-20b","qwen/qwen3.8-27b"];
