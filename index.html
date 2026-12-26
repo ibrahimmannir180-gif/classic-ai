@@ -30,6 +30,14 @@ let data=await res.json();
 let reply=data.choices[0].message.content;
 loading.textContent=reply;
 history.push({role:"assistant",content:reply});
-}catch(err){loading.textContent="Sorry, try again in 1 minute.";}
+}catch(err){loading.textContent="}catch(e){ add('Error: '+e.message,'bot'); }.";}
 };
+</script>
+<script>
+const box=document.querySelector('#chat,#messages,.chat,.messages,main');
+if(box){
+ const saved=localStorage.getItem('classicChat');
+ if(saved) box.innerHTML=saved;
+ new MutationObserver(()=>localStorage.setItem('classicChat',box.innerHTML)).observe(box,{childList:true,subtree:true});
+}
 </script>
