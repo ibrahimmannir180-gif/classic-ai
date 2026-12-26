@@ -25,7 +25,7 @@ document.getElementById('t').value='';
 add(text,'user');history.push({role:"user",content:text});
 let loading=add('Thinking...','ai');
 try{
-let res=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+KEY},body:JSON.stringify({model:"llama-3.3-70b-versatile",messages:history})});
+let res=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+KEY},body:JSON.stringify({model:"openai/gpt-oss-120b",messages:history})});
 let data=await res.json();
 let reply=data.choices[0].message.content;
 loading.textContent=reply;
