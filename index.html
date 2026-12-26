@@ -33,6 +33,12 @@ c.scrollTop=c.scrollHeight;
 function add(t,who){let d=document.createElement('div');d.className='m '+who;d.innerHTML=t;c.appendChild(d);c.scrollTop=c.scrollHeight;localStorage.setItem('chat',c.innerHTML);return d}
 pic.onchange=()=>{let file=pic.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{img=r.result;add('<img src="'+img+'">','me')};r.readAsDataURL(file)};
 document.getElementById('clear').onclick=()=>{localStorage.removeItem('chat');c.innerHTML='';add('Hi! I am Classic AI ✨','ai')};
+async function ask(model,content){
+let res=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+KEY},body:JSON.stringify({model:model,messages:[{role:'system',content:'You are Classic AI, friendly and helpful.'},{role:'user',content:content}]})});
+let data=await res.json();
+if(!data.choices)throw new Error(data.error?.message||'failed');
+return data.choices[0].message.content;
+}
 f.onsubmit=async e=>{
 e.preventDefault();
 let text=i.value.trim();if(!text&&!img)return;
@@ -40,13 +46,13 @@ if(text)add(text,'me');
 i.value='';
 let wait=add('Thinking...','ai');
 let content=img?[{type:'text',text:text||'Describe this picture'},{type:'image_url',image_url:{url:img}}]:text;
-let model=img?'meta-llama/llama-4-scout-17b-16e-instruct':'llama-3.3-70b-versatile';
+let models=img?['qwen/qwen3.6-27b','meta-llama/llama-4-scout-17b-16e-instruct']:['qwen/qwen3.6-27b','groq/compound-mini'];
 img=null;pic.value='';
-try{
-let res=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+KEY},body:JSON.stringify({model:model,messages:[{role:'system',content:'You are Classic AI, friendly and helpful.'},{role:'user',content:content}]})});
-let data=await res.json();
-wait.textContent=data.choices?.[0]?.message?.content||data.error?.message||'Something went wrong';
-}catch(err){wait.textContent='No internet or error. Try again.'}
+try{wait.textContent=await ask(models[0],content)}
+catch(e1){
+try{wait.textContent=await ask(models[1],content)}
+catch(e2){wait.textContent='Both models failed: '+e2.message}
+}
 localStorage.setItem('chat',c.innerHTML);c.scrollTop=c.scrollHeight;
 };
 </script>
