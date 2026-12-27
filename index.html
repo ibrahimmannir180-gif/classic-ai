@@ -50,7 +50,7 @@ if(text)add(text,'me');
 i.value='';
 let wait=add('Thinking...','ai');
 let content=img?[{type:'text',text:text||'Describe this picture'},{type:'image_url',image_url:{url:img}}]:text;
-let models=img?['meta-llama/llama-4-scout-17b-16e-instruct','meta-llama/llama-4-maverick-17b-128e-instruct']:['openai/gpt-oss-20b','openai/gpt-oss-120b'];
+let models=img?['qwen/qwen3.8-27b','qwen/qwen3.8-27b']:['openai/gpt-oss-20b','openai/gpt-oss-120b'];
 img=null;pic.value='';
 try{wait.textContent=await ask(models[0],content)}
 catch(e1){
