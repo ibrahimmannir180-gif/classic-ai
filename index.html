@@ -19,7 +19,11 @@ label{padding:12px 14px;margin-right:6px;border-radius:24px;background:#7b2ff7}
 <header>✨ Classic AI <button id="clear">🗑️</button></header>
 <div id="c"></div>
 <form id="f">
-<input type="file" id="pic" accept="image/*" hidden>
+<input type="file" id="pic" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px">
+
+
+
+
 <label for="pic">📷</label>
 <input id="i" placeholder="Message Classic AI..." autocomplete="off">
 <button>Send</button>
@@ -46,7 +50,7 @@ if(text)add(text,'me');
 i.value='';
 let wait=add('Thinking...','ai');
 let content=img?[{type:'text',text:text||'Describe this picture'},{type:'image_url',image_url:{url:img}}]:text;
-let models=['openai/gpt-oss-20b','openai/gpt-oss-120b'];
+let models=img?['qwen/qwen3.6-27b','qwen/qwen3.6-27b']:['openai/gpt-oss-20b','openai/gpt-oss-120b'];
 img=null;pic.value='';
 try{wait.textContent=await ask(models[0],content)}
 catch(e1){
