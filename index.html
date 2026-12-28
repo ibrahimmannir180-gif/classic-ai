@@ -3,7 +3,7 @@
 <body><div id="top">Classic AI <button class="small" onclick="clearMemory()">Clear memory</button></div><div id="chat"></div>
 <div id="bar"><button onclick="document.getElementById('file').click()">📷</button><input type="file" id="file" accept="image/*" hidden><button id="mic" onclick="voice()">🎤</button><input id="inp" placeholder="Message Classic AI"><button onclick="send()">➤</button></div>
 <script>
-const KEY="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";
+const KEY="PUT_KEY_HERE";
 let history=JSON.parse(localStorage.getItem("classic_history")||"[]"),memory=localStorage.getItem("classic_memory")||"",selectedImage="",recorder,chunks=[];
 const chat=document.getElementById("chat"),inp=document.getElementById("inp");
 function add(t,c){let d=document.createElement("div");d.className="m "+c;d.innerHTML=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
@@ -20,14 +20,14 @@ if(recorder&&recorder.state=="recording"){recorder.stop();mic.innerText="🎤";r
 try{let stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];recorder=new MediaRecorder(stream);
 recorder.ondataavailable=e=>chunks.push(e.data);
 recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());let wait=add("Listening to voice note...","a");
-let fd=new FormData();fd.append("file",new Blob(chunks,{type:"audio/webm"}),"voice.webm");fd.append("model","whisper-large-v3-turbo");
+let fd=new FormData();fd.append("file",new Blob(chunks,{type:"audio/webm"}),"voice.webm");fd.append("model","whisper-large-v3-turbo");fd.append("language","en");fd.append("prompt","English speech. Classic AI, Ibrahim Mannir Dalhatu, Classic Group.");
 let r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+KEY},body:fd});
 let j=await r.json();wait.remove();if(j.text){inp.value=j.text;send()}else add("Voice error: "+JSON.stringify(j),"a")};
 recorder.start();mic.innerText="⏹️";add("Recording voice note... press ⏹️ to stop","a");
 }catch(e){add("Microphone blocked. Allow microphone permission in browser. "+e.message,"a")}}
 async function send(){
 let content=inp.value.trim();if(!content&&selectedImage)content="What is in this image? Describe it.";if(!content)return;inp.value="";
-if(!selectedImage)add(content.replace(/</g,"&lt;"),"u");else add(content.replace(/</g,"&lt;"),"u");
+add(content.replace(/</g,"&lt;"),"u");
 if(/remember/i.test(content)){memory+="\n"+content;save()}
 let img=content.match(/^(draw|generate image|create image|make image)( of)? (.+)/i);
 if(img&&!selectedImage){let url="https://image.pollinations.ai/prompt/"+encodeURIComponent(img[3])+"?width=1024&height=1024&seed="+Date.now();
