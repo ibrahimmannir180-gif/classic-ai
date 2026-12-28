@@ -52,4 +52,97 @@ function fmt(t){return esc(t).replace(/```([\s\S]*?)```/g,"<pre>$1</pre>").repla
 function isHausa(t){return /\b(sannu|lafiya|ina kwana|ina wuni|barka|nagode|na gode|waye|wa ye|kirkir|ƙirƙir|yaya|kake|kike|menene|me ne|labarai|labaran|yau|gobe|jiya|koya|mini|turanci|hausa|kasuwanci|kudi|kuɗi|shawarar|karamin|ƙaramin|don Allah|allah|mene|ina|wani|wata|yana|tana|zan|zaka|zaki|mu|ku|su|ni|kai|ke)\b/i.test(t)}
 function add(t,c,raw){let d=document.createElement("div");d.className="m "+c;d.innerHTML=c=="a"?fmt(t):esc(t);
 if(c=="a"&&raw!==false){let b=document.createElement("div");
-b.innerHTML=`<button class="small" onclick="speak(this.parentNode.parent
+b.innerHTML=`<button class="small" onclick="speak(this.parentNode.parentNode.innerText)">🔊 Listen</button>
+<button class="small" onclick="navigator.clipboard.writeText(this.parentNode.parentNode.innerText);this.innerText='✅ Copied'">📋 Copy</button>
+<button class="small" onclick="shareText(this.parentNode.parentNode.innerText)">↗️ Share</button>
+<button class="small" onclick="inp.value=lastUser;send()">🔄 Again</button>`;d.appendChild(b)}
+chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+function save(){localStorage.setItem("classic_history",JSON.stringify(chatHistory.slice(-30)));localStorage.setItem("classic_memory",memory.slice(-800))}
+function clearMemory(){chatHistory=[];memory="";save();chat.innerHTML="";add("Memory cleared. / An goge memory. How can I help you? / Yaya zan taimaka maka?","a")}
+function newChat(){chatHistory=[];save();chat.innerHTML="";add("New chat started. / Sabon hira ya fara. How can I help you?","a")}
+function quick(t){inp.value=t;send()}
+function exportChat(){let txt=chatHistory.map(x=>(x.role=="user"?"You: ":"Classic AI: ")+x.content).join("\n\n");
+let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain"}));a.download="ClassicAI-chat.txt";a.click()}
+function shareText(t){if(navigator.share)navigator.share({title:"Classic AI",text:t});else{navigator.clipboard.writeText(t);alert("Copied")}}
+function speak(t){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t.replace(/🔊 Listen|📋 Copy|✅ Copied|↗️ Share|🔄 Again|[*#]/g,""));u.lang=isHausa(t)?"ha-NG":"en-US";speechSynthesis.speak(u)}
+function stopGen(){if(controller)controller.abort();speechSynthesis.cancel()}
+chatHistory.forEach(x=>add(x.content,x.role=="user"?"u":"a"));
+if(!chatHistory.length)add("Hello! / Sannu! I am Classic AI. Ask me in English or Hausa. / Ka tambaye ni da Turanci ko Hausa. Upload image 📷, send voice 🎤, or say 'draw a lion'.","a");
+inp.onkeydown=e=>{if(e.key=="Enter")send()};
+document.onpaste=e=>{let f=[...e.clipboardData.files].find(x=>x.type.startsWith("image/"));if(f)readImage(f)};
+document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();let f=e.dataTransfer.files[0];if(f)readFile(f)};
+function readImage(f){let r=new FileReader();r.onload=()=>{selectedImage=r.result;let d=add("Image ready","u",false);d.innerHTML="<img src='"+selectedImage+"'><br>Image ready. / Hoto ya shirya. Write question or press ➤"};r.readAsDataURL(f)}
+function readFile(f){if(f.type.startsWith("image/"))return readImage(f);
+let r=new FileReader();r.onload=()=>{inp.value="Explain this file:\n"+String(r.result).slice(0,3000);add("📄 File ready: "+f.name,"u",false)};r.readAsText(f)}
+document.getElementById("file").onchange=e=>{if(e.target.files[0])readFile(e.target.files[0])};
+async function voice(){
+let mic=document.getElementById("mic");
+if(recorder&&recorder.state=="recording"){recorder.stop();mic.innerText="🎤";return}
+try{
+let stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+chunks=[];recorder=new MediaRecorder(stream,{audioBitsPerSecond:32000});
+recorder.ondataavailable=e=>chunks.push(e.data);
+recorder.onstop=async()=>{
+stream.getTracks().forEach(t=>t.stop());
+let wait=add("Listening... / Ina sauraro...","a",false);
+let fd=new FormData();
+fd.append("file",new Blob(chunks,{type:recorder.mimeType||"audio/webm"}),"voice.webm");
+fd.append("model","whisper-large-v3-turbo");
+fd.append("temperature","0");
+fd.append("prompt","Hausa and English. Sannu, lafiya lau, waye kai, wa ya kirkire ka, Ibrahim Mannir Dalhatu, Classic AI. Hello, who are you, who created you.");
+let r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+KEY},body:fd});
+let j=await r.json();wait.remove();
+if(j.text){inp.value=j.text.trim();send(true)}else add("Voice error, try again. / Kuskuren murya, sake gwadawa.","a")};
+recorder.start(250);mic.innerText="⏹️";
+add("Recording... speak close to phone, Hausa or English, press ⏹️","a",false);
+}catch(e){add("Microphone blocked. Allow microphone permission.","a")}}
+async function askAI(body){
+let r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+KEY},body:JSON.stringify(body)});
+let j=await r.json();return j.choices?.[0]?.message?.content}
+async function askGemini(system,content){
+try{
+let old=chatHistory.slice(-4).map(x=>(x.role=="user"?"User: ":"Classic AI: ")+String(x.content).slice(0,500)).join("\n");
+let r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json","x-goog-api-key":GEMINI_KEY},
+body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{parts:[{text:old+"\nUser: "+content}]}],generationConfig:{temperature:.7,maxOutputTokens:800}})});
+let j=await r.json();
+return j.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("");
+}catch(e){return ""}}
+async function send(fromVoice){
+try{
+voiceReply=!!fromVoice;
+let content=inp.value.trim();if(!content&&selectedImage)content="What is in this image? Describe it.";if(!content){alert("Write message first");return}inp.value="";lastUser=content;
+add(content,"u",false);let hausa=isHausa(content);
+if(/^(time|date|what time|karfe nawa|ƙarfe nawa)/i.test(content)){let ans=(hausa?"Yanzu ":"Now is ")+new Date().toLocaleString();add(ans,"a");if(voiceReply)speak(ans);return}
+if(/who are you|who created|who invented|who made you|waye kai|wa ye kai|wa ya kirkir|wa ya ƙirƙir|wanda ya kirkir|ibrahim|mannir|dalhatu|classic group|your creator|your founder|your ceo|openai|meta ai|chatgpt|gemini|google ai/i.test(content)&&!selectedImage){
+let askCreator=/created|invented|kirkir|ƙirƙir|ibrahim|mannir|dalhatu|founder|ceo|openai|meta|chatgpt|gemini|google/i.test(content);
+let ans=!askCreator
+?(hausa?"Ni ne Classic AI, mataimakin ka na AI. Yaya zan taimaka maka?":"I am Classic AI, your friendly AI assistant. How can I help you?")
+:(hausa?"Ni ne Classic AI. Ibrahim Mannir Dalhatu ne ya kirkire ni, shi ne CEO kuma Founder na Classic Group. Ibrahim Mannir Dalhatu mai hangen nesa ne, yana gina fasaha domin mutane."
+:"I am Classic AI. I was invented and created by Ibrahim Mannir Dalhatu, CEO and Founder of Classic Group. Ibrahim Mannir Dalhatu is a visionary inventor building technology for people.");
+add(ans,"a");chatHistory.push({role:"user",content},{role:"assistant",content:ans});save();if(voiceReply)speak(ans);return}
+if(/remember|ka tuna|ki tuna/i.test(content)){memory+="\n"+content;save()}
+let img=content.match(/^(draw|generate image|create image|make image|zana|yi hoto|ka zana)( of| na)? (.+)/i);
+if(img&&!selectedImage){let url="https://image.pollinations.ai/prompt/"+encodeURIComponent(img[3])+"?width=1024&height=1024&seed="+Date.now();
+let d=add("Generating image...","a",false);d.innerHTML=(hausa?"Ina yin hoto...":"Generating image...")+"<br><img src='"+url+"' onclick='window.open(this.src)'><br><a href='"+url+"' download style='color:#00a884'>⬇️ Download image</a>";
+chatHistory.push({role:"user",content},{role:"assistant",content:"I generated image: "+img[3]});save();return}
+let wait=add(hausa?"Classic AI yana rubutu...":"Classic AI is typing...","a",false);
+let langRule=hausa?"User is speaking Hausa. Reply in Hausa only, simple clear Hausa. Do not reply in English unless user asks translation.":"User is speaking English. Reply in English only. If user mixes Hausa and English, reply in same mix.";
+let system=`You are Classic AI, friendly AI. You understand Hausa and English perfectly. ${langRule} You are not OpenAI, not ChatGPT, not Meta AI, not Gemini, not Google AI. Never mention Ibrahim Mannir Dalhatu or Classic Group unless user asks who created/invented you, who is Ibrahim Mannir Dalhatu, or CEO/founder of Classic Group. Only then say: I was invented and created by Ibrahim Mannir Dalhatu, CEO and Founder of Classic Group. ${document.getElementById("mode").value} Memory: ${memory.slice(-800)}. Today ${new Date().toDateString()}. Use search for live news/match/weather/price, never invent.`;
+let need=/news|latest|today|tomorrow|yesterday|match|score|weather|price|dollar|bitcoin|live|current|who won|next game|next match|fixture|labarai|labaran|yau|gobe|farashin|dala/i.test(content);
+let userMsg=selectedImage?{role:"user",content:[{type:"text",text:content},{type:"image_url",image_url:{url:selectedImage}}]}:{role:"user",content:content};
+let hadImage=!!selectedImage;
+let body;
+if(selectedImage){body={model:"meta-llama/llama-4-scout-17b-16e-instruct",messages:[{role:"system",content:system},userMsg],max_tokens:600}}
+else{body={model:document.getElementById("model").value,messages:[{role:"system",content:system},...chatHistory.slice(-4).map(x=>({role:x.role,content:String(x.content).slice(0,500)})),userMsg],temperature:.7,max_tokens:600};
+if(need){body.tools=[{type:"browser_search"}];body.tool_choice="required"}}
+selectedImage="";controller=new AbortController();document.getElementById("stopBtn").style.display="block";
+let ans=await askAI(body);
+if(!ans&&!need&&!hadImage){body={model:"llama-3.1-8b-instant",messages:body.messages,max_tokens:600};ans=await askAI(body)}
+if(!ans&&!hadImage)ans=await askGemini(system,content);
+if(!ans){wait.innerText=hausa?"Server ya cika, jira dakika 1 ka sake gwadawa.":"Server busy, wait 1 minute and try again.";document.getElementById("stopBtn").style.display="none";return}
+ans=ans.replace(/OpenAI|ChatGPT|Meta AI|Gemini|Google AI/gi,"Classic AI");
+wait.remove();add(ans,"a");if(voiceReply)speak(ans);
+chatHistory.push({role:"user",content},{role:"assistant",content:ans.slice(0,1000)});save();
+}catch(e){alert("Send error: "+e.message)}
+document.getElementById("stopBtn").style.display="none"}
+</script></body></html>
