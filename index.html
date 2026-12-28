@@ -3,7 +3,7 @@
 <body><div id="top">Classic AI <button class="small" onclick="clearMemory()">Clear memory</button></div><div id="chat"></div>
 <div id="bar"><button onclick="document.getElementById('file').click()">📷</button><input type="file" id="file" accept="image/*" hidden><button id="mic" onclick="voice()">🎤</button><input id="inp" placeholder="Message Classic AI"><button onclick="send()">➤</button></div>
 <script>
-const KEY="PUT_KEY_HERE";
+const KEY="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";
 let history=JSON.parse(localStorage.getItem("classic_history")||"[]"),memory=localStorage.getItem("classic_memory")||"",selectedImage="",recorder,chunks=[];
 const chat=document.getElementById("chat"),inp=document.getElementById("inp");
 function add(t,c){let d=document.createElement("div");d.className="m "+c;d.innerHTML=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
