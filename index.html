@@ -14,13 +14,13 @@ button{border:0;border-radius:50%;width:42px;height:42px;font-size:17px;backgrou
 code{background:#0003;padding:2px 5px;border-radius:5px}pre{background:#0005;padding:10px;overflow:auto;border-radius:10px}
 </style></head>
 <body>
-<div id="top">Classic AI v21
+<div id="top">Classic AI v22
 <button class="small" onclick="newChat()">➕ New</button>
 <button class="small" onclick="clearMemory()">Clear memory</button>
 <button class="small" onclick="document.body.classList.toggle('light')">🌙/☀️</button>
 <button class="small" onclick="exportChat()">⬇️ Chat</button>
 <select id="mode"><option value="">💬 Chat</option><option value="Write clearly and well. ">✍️ Write</option><option value="You are expert coder. Give code with explanation. ">💻 Code</option><option value="Translate between Hausa and English. Give translation plus meaning. ">🌍 Translate</option><option value="Summarize short with bullet points. ">📌 Summarize</option><option value="Explain like teacher, step by step, simple. ">🎓 Teach</option><option value="Give practical business ideas for Nigeria/Africa. ">💼 Business</option></select>
-<select id="model"><option value="groq/compound-mini">⚡ Fast</option><option value="groq/compound">🧠 Smart</option></select>
+<select id="model"><option value="openai/gpt-oss-20b">⚡ Fast</option><option value="openai/gpt-oss-120b">🧠 Smart</option></select>
 </div>
 <div id="chips">
 <button class="chip" onclick="quick('Latest news in Nigeria today')">📰 News</button>
@@ -97,7 +97,7 @@ recorder.start(250);mic.innerText="⏹️";
 add("Recording... speak close to phone, Hausa or English, press ⏹️","a",false);
 }catch(e){add("Microphone blocked. Allow microphone permission.","a")}}
 async function askAI(body){
-delete body.tools;delete body.tool_choice;body.max_completion_tokens=1500;delete body.max_tokens;
+body.max_completion_tokens=2000;delete body.max_tokens;if(body.model.includes("gpt-oss"))body.reasoning_effort="low";
 let r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+KEY},body:JSON.stringify(body)});
 let j=await r.json();let ans=j.choices?.[0]?.message?.content;if(!ans)alert("Groq debug: "+JSON.stringify(j).slice(0,600));return ans}
 async function askGemini(system,content){
@@ -129,11 +129,13 @@ chatHistory.push({role:"user",content},{role:"assistant",content:"I generated im
 let wait=add(hausa?"Classic AI yana rubutu...":"Classic AI is typing...","a",false);
 let langRule=hausa?"User is speaking Hausa. Reply in Hausa only, simple clear Hausa. Do not reply in English unless user asks translation.":"User is speaking English. Reply in English only. If user mixes Hausa and English, reply in same mix.";
 let system=`You are Classic AI, friendly AI. You understand Hausa and English perfectly. ${langRule} You are not OpenAI, not ChatGPT, not Meta AI, not Gemini, not Google AI. Never mention Ibrahim Mannir Dalhatu or Classic Group unless user asks who created/invented you, who is Ibrahim Mannir Dalhatu, or CEO/founder of Classic Group. Only then say: I was invented and created by Ibrahim Mannir Dalhatu, CEO and Founder of Classic Group. ${document.getElementById("mode").value} Memory: ${memory.slice(-800)}. Today ${new Date().toDateString()}. Use search for live news/match/weather/price, never invent.`;
+let need=/news|latest|today|tomorrow|yesterday|match|score|weather|price|dollar|bitcoin|live|current|who won|next game|next match|fixture|labarai|labaran|yau|gobe|farashin|dala/i.test(content);
 let userMsg=selectedImage?{role:"user",content:[{type:"text",text:content},{type:"image_url",image_url:{url:selectedImage}}]}:{role:"user",content:content};
 let hadImage=!!selectedImage;
 let body;
-if(selectedImage){body={model:"meta-llama/llama-4-scout-17b-16e-instruct",messages:[{role:"system",content:system},userMsg],max_tokens:600}}
-else{body={model:document.getElementById("model").value,messages:[{role:"system",content:system},...chatHistory.slice(-4).map(x=>({role:x.role,content:String(x.content).slice(0,500)})),userMsg],temperature:.7,max_tokens:600}}
+if(selectedImage){body={model:"qwen/qwen3.8-27b",messages:[{role:"system",content:system},userMsg],max_tokens:600}}
+else{body={model:document.getElementById("model").value,messages:[{role:"system",content:system},...chatHistory.slice(-4).map(x=>({role:x.role,content:String(x.content).slice(0,500)})),userMsg],temperature:.7,max_tokens:600};
+if(need){body.tools=[{type:"browser_search"}];body.tool_choice="required"}}
 selectedImage="";controller=new AbortController();document.getElementById("stopBtn").style.display="block";
 let ans=await askAI(body);
 if(!ans&&!hadImage)ans=await askGemini(system,content);
