@@ -1,50 +1,120 @@
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Classic AI</title>
-<style>body{margin:0;font-family:Arial;background:#0b141a;color:#fff}#top{background:#1f2c34;padding:14px;font-weight:bold;font-size:20px}#chat{height:70vh;overflow:auto;padding:12px}.m{max-width:82%;padding:10px 12px;margin:8px 0;border-radius:14px;white-space:pre-wrap;line-height:1.45}.u{background:#005c4b;margin-left:auto}.a{background:#1f2c34}img{max-width:100%;border-radius:12px}#bar{display:flex;gap:5px;padding:9px;background:#1f2c34;position:fixed;bottom:0;left:0;right:0}input{flex:1;padding:12px;border-radius:22px;border:0;font-size:16px;min-width:0}button{border:0;border-radius:50%;width:44px;height:44px;font-size:18px;background:#00a884;color:#fff;flex:none}.small{width:auto;border-radius:18px;font-size:13px;padding:0 10px}</style></head>
-<body><div id="top">Classic AI <button class="small" onclick="clearMemory()">Clear memory</button></div><div id="chat"></div>
-<div id="bar"><button onclick="document.getElementById('file').click()">📷</button><input type="file" id="file" accept="image/*" hidden><button id="mic" onclick="voice()">🎤</button><input id="inp" placeholder="Message Classic AI"><button onclick="send()">➤</button></div>
+<style>
+body{margin:0;font-family:Arial;background:#0b141a;color:#fff}body.light{background:#f0f2f5;color:#111}
+#top{background:#1f2c34;padding:10px;font-weight:bold;font-size:19px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+body.light #top,body.light #bar{background:#fff}body.light .a{background:#fff}
+#chat{height:62vh;overflow:auto;padding:12px}.m{max-width:85%;padding:10px 12px;margin:8px 0;border-radius:14px;white-space:pre-wrap;line-height:1.45;word-wrap:break-word}
+.u{background:#005c4b;color:#fff;margin-left:auto}.a{background:#1f2c34}img{max-width:100%;border-radius:12px}
+#bar{display:flex;gap:5px;padding:9px;background:#1f2c34;position:fixed;bottom:0;left:0;right:0;align-items:center}
+#inp{flex:1;padding:12px;border-radius:22px;border:0;font-size:16px;min-width:0}
+button{border:0;border-radius:50%;width:42px;height:42px;font-size:17px;background:#00a884;color:#fff;flex:none;cursor:pointer}
+.small{width:auto;height:32px;border-radius:16px;font-size:12px;padding:0 9px;background:#2a3942}
+.chip{width:auto;height:34px;border-radius:17px;font-size:13px;padding:0 12px;background:#1f2c34;margin:3px}
+#chips{padding:6px;overflow-x:auto;white-space:nowrap}select{border-radius:14px;padding:6px;border:0}
+code{background:#0003;padding:2px 5px;border-radius:5px}pre{background:#0005;padding:10px;overflow:auto;border-radius:10px}
+</style></head>
+<body>
+<div id="top">Classic AI
+<button class="small" onclick="newChat()">➕ New</button>
+<button class="small" onclick="clearMemory()">Clear memory</button>
+<button class="small" onclick="document.body.classList.toggle('light')">🌙/☀️</button>
+<button class="small" onclick="exportChat()">⬇️ Chat</button>
+<button class="small" id="autoBtn" onclick="autoVoice=!autoVoice;this.innerText=autoVoice?'🔊 Auto ON':'🔇 Auto OFF'">🔇 Auto OFF</button>
+<select id="mode"><option value="">💬 Chat</option><option value="Write clearly and well. ">✍️ Write</option><option value="You are expert coder. Give code with explanation. ">💻 Code</option><option value="Translate user text, detect language, give translation only plus meaning. ">🌍 Translate</option><option value="Summarize short with bullet points. ">📌 Summarize</option><option value="Explain like teacher, step by step, simple. ">🎓 Teach</option><option value="Give business ideas, practical, for Nigeria/Africa. ">💼 Business</option></select>
+<select id="model"><option value="openai/gpt-oss-20b">⚡ Fast</option><option value="openai/gpt-oss-120b">🧠 Smart</option></select>
+</div>
+<div id="chips">
+<button class="chip" onclick="quick('Latest news in Nigeria today')">📰 News</button>
+<button class="chip" onclick="quick('Tell me a funny joke')">😂 Joke</button>
+<button class="chip" onclick="quick('Draw a lion king')">🎨 Draw lion</button>
+<button class="chip" onclick="quick('Write a short story')">📖 Story</button>
+<button class="chip" onclick="quick('Give me business idea with small money')">💼 Business</button>
+<button class="chip" onclick="quick('What is dollar price today?')">💵 Dollar</button>
+<button class="chip" onclick="quick('Teach me English, start lesson 1')">🎓 Learn English</button>
+</div>
+<div id="chat"></div>
+<div id="bar">
+<button onclick="document.getElementById('file').click()">📷</button>
+<input type="file" id="file" accept="image/*,.txt,.md,.csv,.json" hidden>
+<button id="mic" onclick="voice()">🎤</button>
+<input id="inp" placeholder="Message Classic AI">
+<button id="stopBtn" onclick="stopGen()" style="display:none;background:#d33">⏹️</button>
+<button onclick="send()">➤</button>
+</div>
 <script>
 const KEY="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";
-let history=JSON.parse(localStorage.getItem("classic_history")||"[]"),memory=localStorage.getItem("classic_memory")||"",selectedImage="",recorder,chunks=[];
+let history=JSON.parse(localStorage.getItem("classic_history")||"[]"),memory=localStorage.getItem("classic_memory")||"",selectedImage="",recorder,chunks=[],autoVoice=false,controller=null,lastUser="";
 const chat=document.getElementById("chat"),inp=document.getElementById("inp");
-function add(t,c){let d=document.createElement("div");d.className="m "+c;d.innerHTML=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
-function save(){localStorage.setItem("classic_history",JSON.stringify(history.slice(-20)));localStorage.setItem("classic_memory",memory.slice(-500))}
+function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function fmt(t){return esc(t).replace(/```([\s\S]*?)```/g,"<pre>$1</pre>").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\n/g,"<br>")}
+function add(t,c,raw){let d=document.createElement("div");d.className="m "+c;d.innerHTML=c=="a"?fmt(t):esc(t);
+if(c=="a"&&raw!==false){let b=document.createElement("div");
+b.innerHTML=`<button class="small" onclick="speak(this.parentNode.parentNode.innerText)">🔊 Listen</button>
+<button class="small" onclick="navigator.clipboard.writeText(this.parentNode.parentNode.innerText);this.innerText='✅ Copied'">📋 Copy</button>
+<button class="small" onclick="shareText(this.parentNode.parentNode.innerText)">↗️ Share</button>
+<button class="small" onclick="inp.value=lastUser;send()">🔄 Again</button>`;
+d.appendChild(b)}
+chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+function save(){localStorage.setItem("classic_history",JSON.stringify(history.slice(-30)));localStorage.setItem("classic_memory",memory.slice(-800))}
 function clearMemory(){history=[];memory="";save();chat.innerHTML="";add("Memory cleared. How can I help you?","a")}
-history.forEach(x=>add(String(x.content).replace(/</g,"&lt;"),x.role=="user"?"u":"a"));
-if(!history.length)add("Hello! I am Classic AI. Ask me, upload image 📷, send voice 🎤, or say 'draw a lion'.","a");
+function newChat(){history=[];save();chat.innerHTML="";add("New chat started. How can I help you?","a")}
+function quick(t){inp.value=t;send()}
+function exportChat(){let txt=history.map(x=>(x.role=="user"?"You: ":"Classic AI: ")+x.content).join("\n\n");
+let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain"}));a.download="ClassicAI-chat.txt";a.click()}
+function shareText(t){if(navigator.share)navigator.share({title:"Classic AI",text:t});else{navigator.clipboard.writeText(t);alert("Copied")}}
+function speak(t){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t.replace(/🔊 Listen|📋 Copy|✅ Copied|↗️ Share|🔄 Again|[*#]/g,"")))}
+function stopGen(){if(controller)controller.abort();speechSynthesis.cancel()}
+history.forEach(x=>add(x.content,x.role=="user"?"u":"a"));
+if(!history.length)add("Hello! I am Classic AI. Ask me, upload image 📷, send voice 🎤, paste image, or say 'draw a lion'.","a");
 inp.onkeydown=e=>{if(e.key=="Enter")send()};
-document.getElementById("file").onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{selectedImage=r.result;add("<img src='"+selectedImage+"'><br>Image ready. Write question or press ➤","u")};r.readAsDataURL(f)};
-function speak(t){speechSynthesis.speak(new SpeechSynthesisUtterance(t.replace(/[*#🔊Listen]/g,"")))}
+document.onpaste=e=>{let f=[...e.clipboardData.files].find(x=>x.type.startsWith("image/"));if(f)readImage(f)};
+document.ondragover=e=>e.preventDefault();
+document.ondrop=e=>{e.preventDefault();let f=e.dataTransfer.files[0];if(f)readFile(f)};
+function readImage(f){let r=new FileReader();r.onload=()=>{selectedImage=r.result;let d=add("Image ready. Write question or press ➤","u",false);d.innerHTML="<img src='"+selectedImage+"'><br>Image ready. Write question or press ➤"};r.readAsDataURL(f)}
+function readFile(f){if(f.type.startsWith("image/"))return readImage(f);
+let r=new FileReader();r.onload=()=>{inp.value="Explain this file:\n"+String(r.result).slice(0,3000);add("📄 File ready: "+f.name,"u",false)};r.readAsText(f)}
+document.getElementById("file").onchange=e=>{if(e.target.files[0])readFile(e.target.files[0])};
 async function voice(){
 let mic=document.getElementById("mic");
 if(recorder&&recorder.state=="recording"){recorder.stop();mic.innerText="🎤";return}
 try{let stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];recorder=new MediaRecorder(stream);
 recorder.ondataavailable=e=>chunks.push(e.data);
-recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());let wait=add("Listening to voice note...","a");
-let fd=new FormData();fd.append("file",new Blob(chunks,{type:"audio/webm"}),"voice.webm");fd.append("model","whisper-large-v3-turbo");fd.append("language","en");fd.append("prompt","English speech. Classic AI.");
+recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());let wait=add("Listening to voice note...","a",false);
+let fd=new FormData();fd.append("file",new Blob(chunks,{type:"audio/webm"}),"voice.webm");fd.append("model","whisper-large-v3-turbo");fd.append("language","en");
+fd.append("prompt","Who are you? Who created you? Ibrahim Mannir Dalhatu, Classic AI, Classic Group, CEO, Founder.");
 let r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+KEY},body:fd});
 let j=await r.json();wait.remove();if(j.text){inp.value=j.text;send()}else add("Voice error, try again.","a")};
-recorder.start();mic.innerText="⏹️";add("Recording voice note... press ⏹️ to stop","a");
-}catch(e){add("Microphone blocked. Allow microphone permission. "+e.message,"a")}}
+recorder.start();mic.innerText="⏹️";add("Recording... press ⏹️ to stop","a",false);
+}catch(e){add("Microphone blocked. Allow microphone permission.","a")}}
 async function send(){
-let content=inp.value.trim();if(!content&&selectedImage)content="What is in this image? Describe it.";if(!content)return;inp.value="";
-add(content.replace(/</g,"&lt;"),"u");
+let content=inp.value.trim();if(!content&&selectedImage)content="What is in this image? Describe it.";if(!content)return;inp.value="";lastUser=content;
+add(content,"u",false);
+if(/^(time|date|today date|what time|what is the time)/i.test(content)){let ans="Now is "+new Date().toLocaleString();add(ans,"a");return}
+if(/who are you|who will you|who created|who invented|who made you|ibrahim|mannir|dalhatu|classic group|your creator|your founder|your ceo|openai|meta ai|chatgpt/i.test(content)&&!selectedImage){
+let ans=/who are you|who will you/i.test(content)&&!/ibrahim|created|invented|founder|ceo|openai|meta|chatgpt/i.test(content)
+?"I am Classic AI, your friendly AI assistant. How can I help you?"
+:"I am Classic AI. I was invented and created by Ibrahim Mannir Dalhatu, CEO and Founder of Classic Group. Ibrahim Mannir Dalhatu is a visionary inventor building technology for people.";
+add(ans,"a");history.push({role:"user",content},{role:"assistant",content:ans});save();if(autoVoice)speak(ans);return}
 if(/remember/i.test(content)){memory+="\n"+content;save()}
 let img=content.match(/^(draw|generate image|create image|make image)( of)? (.+)/i);
 if(img&&!selectedImage){let url="https://image.pollinations.ai/prompt/"+encodeURIComponent(img[3])+"?width=1024&height=1024&seed="+Date.now();
-add("Generating image...<br><img src='"+url+"'>","a");history.push({role:"user",content},{role:"assistant",content:"I generated image: "+img[3]});save();return}
-let wait=add("Classic AI is typing...","a");
-let system=`You are Classic AI, friendly AI. Never mention Ibrahim Mannir Dalhatu or Classic Group unless user asks who created/invented you, who is Ibrahim Mannir Dalhatu, or CEO/founder of Classic Group. Only then say you were invented and created by Ibrahim Mannir Dalhatu, CEO and Founder of Classic Group. Memory: ${memory.slice(-500)}. Today ${new Date().toDateString()}. Use search for live news/match/weather/price, never invent. Answer short, in user's language.`;
+let d=add("Generating image...","a",false);d.innerHTML="Generating image...<br><img src='"+url+"' onclick='window.open(this.src)'><br><a href='"+url+"' download style='color:#00a884'>⬇️ Download image</a>";
+history.push({role:"user",content},{role:"assistant",content:"I generated image: "+img[3]});save();return}
+let wait=add("Classic AI is typing...","a",false);
+let system=`You are Classic AI, friendly AI. You are not OpenAI, not ChatGPT, not Meta AI. Never mention Ibrahim Mannir Dalhatu or Classic Group unless user asks who created/invented you, who is Ibrahim Mannir Dalhatu, or CEO/founder of Classic Group. Only then say: I was invented and created by Ibrahim Mannir Dalhatu, CEO and Founder of Classic Group. ${document.getElementById("mode").value} Memory: ${memory.slice(-800)}. Today ${new Date().toDateString()}. Use search for live news/match/weather/price, never invent. Answer in user's language.`;
 let need=/news|latest|today|tomorrow|yesterday|match|score|weather|price|dollar|bitcoin|live|current|who won|next game|next match|fixture/i.test(content);
 let userMsg=selectedImage?{role:"user",content:[{type:"text",text:content},{type:"image_url",image_url:{url:selectedImage}}]}:{role:"user",content:content};
 let body;
 if(selectedImage){body={model:"meta-llama/llama-4-scout-17b-16e-instruct",messages:[{role:"system",content:system},userMsg],max_tokens:600}}
-else{body={model:"openai/gpt-oss-20b",messages:[{role:"system",content:system},...history.slice(-4).map(x=>({role:x.role,content:String(x.content).slice(0,500)})),userMsg],temperature:.7,max_tokens:600};
+else{body={model:document.getElementById("model").value,messages:[{role:"system",content:system},...history.slice(-4).map(x=>({role:x.role,content:String(x.content).slice(0,500)})),userMsg],temperature:.7,max_tokens:600};
 if(need){body.tools=[{type:"browser_search"}];body.tool_choice="required"}}
-selectedImage="";
-try{let r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+KEY},body:JSON.stringify(body)});
+selectedImage="";controller=new AbortController();document.getElementById("stopBtn").style.display="block";
+try{let r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+KEY},body:JSON.stringify(body)});
 let j=await r.json();let ans=j.choices?.[0]?.message?.content;
 if(!ans){wait.innerText="Please try again in 10 seconds.";return}
-wait.innerHTML=ans.replace(/</g,"&lt;").replace(/\n/g,"<br>")+"<br><button class='small' onclick='speak(this.parentNode.innerText)'>🔊 Listen</button>";
-history.push({role:"user",content},{role:"assistant",content:ans.slice(0,800)});save();
-}catch(e){wait.innerText="Network error, try again."}}
+ans=ans.replace(/OpenAI|ChatGPT|Meta AI/gi,"Classic AI");
+wait.remove();add(ans,"a");if(autoVoice)speak(ans);
+history.push({role:"user",content},{role:"assistant",content:ans.slice(0,1000)});save();
+}catch(e){wait.innerText=e.name=="AbortError"?"Stopped.":"Network error, try again."}
+document.getElementById("stopBtn").style.display="none"}
 </script></body></html>
