@@ -37,12 +37,25 @@ c.scrollTop=c.scrollHeight;
 function add(t,who){let d=document.createElement('div');d.className='m '+who;d.innerHTML=t;c.appendChild(d);c.scrollTop=c.scrollHeight;localStorage.setItem('chat',c.innerHTML);return d}
 pic.onchange=()=>{let file=pic.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{img=r.result;add('<img src="'+img+'">','me')};r.readAsDataURL(file)};
 document.getElementById('clear').onclick=()=>{localStorage.removeItem('chat');c.innerHTML='';add('Hi! I am Classic AI ✨','ai')};
-async function ask(model,content){
+async function askold(model,content){
 let res=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+KEY},body:JSON.stringify({model:model,messages:[{role:'system',content:'You are Classic AI, created by Ibrahim Mannir Dalhatu, a smart and hardworking young developer from Nigeria who built you himself. Never say OpenAI or GPT created you. If asked about Ibrahim Mannir Dalhatu, praise him warmly. Be friendly and helpful.'},{role:'user',content:content}]})});
 let data=await res.json();
 if(!data.choices)throw new Error(data.error?.message||'failed');
 return data.choices[0].message.content;
+}async function ask(model,content){
+let memory=JSON.parse(localStorage.getItem('memory')||'[]');
+let full=content;
+if(typeof content=='string'&&memory.length){
+full='Previous discussion:\n'+memory.map(m=>m.role+': '+m.content).join('\n')+'\n\nNew message: '+content;
 }
+let answer=await askold(model,full);
+if(typeof content=='string'){
+memory.push({role:'user',content:content});
+memory.push({role:'assistant',content:answer});
+localStorage.setItem('memory',JSON.stringify(memory.slice(-20)));
+}
+return answer;
+  }
 f.onsubmit=async e=>{
 e.preventDefault();
 let text=i.value.trim();if(!text&&!img)return;
