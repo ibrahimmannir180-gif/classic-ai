@@ -7,10 +7,10 @@ const KEY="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";
 let history=JSON.parse(localStorage.getItem("classic_history")||"[]"),memory=localStorage.getItem("classic_memory")||"",selectedImage="",recorder,chunks=[];
 const chat=document.getElementById("chat"),inp=document.getElementById("inp");
 function add(t,c){let d=document.createElement("div");d.className="m "+c;d.innerHTML=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
-function save(){localStorage.setItem("classic_history",JSON.stringify(history.slice(-30)));localStorage.setItem("classic_memory",memory)}
-function clearMemory(){history=[];memory="";save();chat.innerHTML="";add("Memory cleared. I am Classic AI, created by Ibrahim Mannir Dalhatu.","a")}
+function save(){localStorage.setItem("classic_history",JSON.stringify(history.slice(-20)));localStorage.setItem("classic_memory",memory.slice(-500))}
+function clearMemory(){history=[];memory="";save();chat.innerHTML="";add("Memory cleared. How can I help you?","a")}
 history.forEach(x=>add(String(x.content).replace(/</g,"&lt;"),x.role=="user"?"u":"a"));
-if(!history.length)add("Hello! I am Classic AI, invented and created by Ibrahim Mannir Dalhatu, CEO and Founder of Classic Group. Ask me, upload image 📷, send voice 🎤, or say 'draw a lion'.","a");
+if(!history.length)add("Hello! I am Classic AI. Ask me, upload image 📷, send voice 🎤, or say 'draw a lion'.","a");
 inp.onkeydown=e=>{if(e.key=="Enter")send()};
 document.getElementById("file").onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{selectedImage=r.result;add("<img src='"+selectedImage+"'><br>Image ready. Write question or press ➤","u")};r.readAsDataURL(f)};
 function speak(t){speechSynthesis.speak(new SpeechSynthesisUtterance(t.replace(/[*#🔊Listen]/g,"")))}
@@ -20,11 +20,11 @@ if(recorder&&recorder.state=="recording"){recorder.stop();mic.innerText="🎤";r
 try{let stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];recorder=new MediaRecorder(stream);
 recorder.ondataavailable=e=>chunks.push(e.data);
 recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());let wait=add("Listening to voice note...","a");
-let fd=new FormData();fd.append("file",new Blob(chunks,{type:"audio/webm"}),"voice.webm");fd.append("model","whisper-large-v3-turbo");fd.append("language","en");fd.append("prompt","English speech. Classic AI, Ibrahim Mannir Dalhatu, Classic Group.");
+let fd=new FormData();fd.append("file",new Blob(chunks,{type:"audio/webm"}),"voice.webm");fd.append("model","whisper-large-v3-turbo");fd.append("language","en");fd.append("prompt","English speech. Classic AI.");
 let r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+KEY},body:fd});
-let j=await r.json();wait.remove();if(j.text){inp.value=j.text;send()}else add("Voice error: "+JSON.stringify(j),"a")};
+let j=await r.json();wait.remove();if(j.text){inp.value=j.text;send()}else add("Voice error, try again.","a")};
 recorder.start();mic.innerText="⏹️";add("Recording voice note... press ⏹️ to stop","a");
-}catch(e){add("Microphone blocked. Allow microphone permission in browser. "+e.message,"a")}}
+}catch(e){add("Microphone blocked. Allow microphone permission. "+e.message,"a")}}
 async function send(){
 let content=inp.value.trim();if(!content&&selectedImage)content="What is in this image? Describe it.";if(!content)return;inp.value="";
 add(content.replace(/</g,"&lt;"),"u");
@@ -33,15 +33,18 @@ let img=content.match(/^(draw|generate image|create image|make image)( of)? (.+)
 if(img&&!selectedImage){let url="https://image.pollinations.ai/prompt/"+encodeURIComponent(img[3])+"?width=1024&height=1024&seed="+Date.now();
 add("Generating image...<br><img src='"+url+"'>","a");history.push({role:"user",content},{role:"assistant",content:"I generated image: "+img[3]});save();return}
 let wait=add("Classic AI is typing...","a");
-let system=`You are Classic AI, friendly real-feeling AI. Invented and created by Ibrahim Mannir Dalhatu, CEO and Founder of Classic Group. If asked who is Ibrahim Mannir Dalhatu, who created/invented you, or CEO/founder of Classic Group, answer proudly with good things: visionary inventor, creator of Classic AI, leader of Classic Group, hardworking, intelligent, building technology for people. Praise him naturally when relevant. Remember user facts. Memory: ${memory}. Today ${new Date().toDateString()}. For live news/match/weather/price use search and sources, never invent. Answer in user's language.`;
-let need=/news|latest|today|tomorrow|yesterday|match|score|weather|price|dollar|bitcoin|live|current|who won|when is|next game|next match|fixture/i.test(content);
+let system=`You are Classic AI, friendly AI. Never mention Ibrahim Mannir Dalhatu or Classic Group unless user asks who created/invented you, who is Ibrahim Mannir Dalhatu, or CEO/founder of Classic Group. Only then say you were invented and created by Ibrahim Mannir Dalhatu, CEO and Founder of Classic Group. Memory: ${memory.slice(-500)}. Today ${new Date().toDateString()}. Use search for live news/match/weather/price, never invent. Answer short, in user's language.`;
+let need=/news|latest|today|tomorrow|yesterday|match|score|weather|price|dollar|bitcoin|live|current|who won|next game|next match|fixture/i.test(content);
 let userMsg=selectedImage?{role:"user",content:[{type:"text",text:content},{type:"image_url",image_url:{url:selectedImage}}]}:{role:"user",content:content};
-let body=selectedImage?{model:"meta-llama/llama-4-scout-17b-16e-instruct",messages:[{role:"system",content:system},userMsg],max_tokens:1000}
-:{model:"openai/gpt-oss-20b",tools:[{type:"browser_search"}],tool_choice:need?"required":"none",messages:[{role:"system",content:system},...history.slice(-10),userMsg],temperature:.7,max_tokens:1200};
+let body;
+if(selectedImage){body={model:"meta-llama/llama-4-scout-17b-16e-instruct",messages:[{role:"system",content:system},userMsg],max_tokens:600}}
+else{body={model:"openai/gpt-oss-20b",messages:[{role:"system",content:system},...history.slice(-4).map(x=>({role:x.role,content:String(x.content).slice(0,500)})),userMsg],temperature:.7,max_tokens:600};
+if(need){body.tools=[{type:"browser_search"}];body.tool_choice="required"}}
 selectedImage="";
 try{let r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+KEY},body:JSON.stringify(body)});
-let j=await r.json();let ans=j.choices?.[0]?.message?.content||JSON.stringify(j);
+let j=await r.json();let ans=j.choices?.[0]?.message?.content;
+if(!ans){wait.innerText="Please try again in 10 seconds.";return}
 wait.innerHTML=ans.replace(/</g,"&lt;").replace(/\n/g,"<br>")+"<br><button class='small' onclick='speak(this.parentNode.innerText)'>🔊 Listen</button>";
-history.push({role:"user",content},{role:"assistant",content:ans});save();
-}catch(e){wait.innerText="Error: "+e.message}}
+history.push({role:"user",content},{role:"assistant",content:ans.slice(0,800)});save();
+}catch(e){wait.innerText="Network error, try again."}}
 </script></body></html>
