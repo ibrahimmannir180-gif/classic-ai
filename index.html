@@ -1,100 +1,36 @@
-<!DOCTYPE html>
-<html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Classic AI</title>
-<style>
-body{margin:0;font-family:Arial;background:#0f0f1a;color:#fff;display:flex;flex-direction:column;height:100vh}
-header{padding:16px;text-align:center;font-size:22px;font-weight:bold;background:#1a1a2e}
-header button{float:right;background:none;border:none;font-size:18px}
-#c{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
-.m{max-width:80%;padding:11px 14px;border-radius:18px;line-height:1.4;white-space:pre-wrap}
-.me{align-self:flex-end;background:#7b2ff7}
-.ai{align-self:flex-start;background:#262640}
-.m img{max-width:100%;border-radius:12px}
-form{display:flex;padding:10px;background:#1a1a2e;align-items:center}
-#i{flex:1;padding:13px;border:none;border-radius:24px;font-size:16px}
-button{padding:13px 18px;margin-left:6px;border:none;border-radius:24px;background:#7b2ff7;color:#fff;font-size:16px}
-label{padding:12px 14px;margin-right:6px;border-radius:24px;background:#7b2ff7}
-</style></head>
-<body>
-<header>✨ Classic AI <button id="clear">🗑️</button></header>
-<div id="c"></div>
-<form id="f">
-<input type="file" id="pic" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px">
-
-
-
-
-<label for="pic">📷</label>
-<input id="i" placeholder="Message Classic AI..." autocomplete="off">
-<button>Send</button>
-</form>
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Classic AI</title>
+<style>body{margin:0;font-family:Arial;background:#0b141a;color:#fff}#top{background:#1f2c34;padding:14px;font-weight:bold;font-size:20px}#chat{height:72vh;overflow:auto;padding:12px}.m{max-width:82%;padding:10px 12px;margin:8px 0;border-radius:14px;white-space:pre-wrap;line-height:1.45}.u{background:#005c4b;margin-left:auto}.a{background:#1f2c34}img{max-width:100%;border-radius:12px}#bar{display:flex;gap:6px;padding:10px;background:#1f2c34;position:fixed;bottom:0;left:0;right:0}input{flex:1;padding:12px;border-radius:22px;border:0;font-size:16px}button{border:0;border-radius:50%;width:46px;height:46px;font-size:19px;background:#00a884;color:#fff}.small{width:auto;border-radius:18px;font-size:13px;padding:0 10px}</style></head>
+<body><div id="top">Classic AI <button class="small" onclick="clearMemory()">Clear memory</button></div><div id="chat"></div>
+<div id="bar"><button onclick="voice()">🎤</button><input id="inp" placeholder="Message Classic AI"><button onclick="send()">➤</button></div>
 <script>
 const KEY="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";
-const c=document.getElementById('c'),f=document.getElementById('f'),i=document.getElementById('i'),pic=document.getElementById('pic');
-let img=null;
-c.innerHTML=localStorage.getItem('chat')||'<div class="m ai">Hi! I am Classic AI ✨ Ask me anything, or send a picture 📷</div>';
-c.scrollTop=c.scrollHeight;
-function add(t,who){let d=document.createElement('div');d.className='m '+who;d.innerHTML=t;c.appendChild(d);c.scrollTop=c.scrollHeight;localStorage.setItem('chat',c.innerHTML);return d}
-pic.onchange=()=>{let file=pic.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{img=r.result;add('<img src="'+img+'">','me')};r.readAsDataURL(file)};
-document.getElementById('clear').onclick=()=>{localStorage.removeItem('chat');c.innerHTML='';add('Hi! I am Classic AI ✨','ai')};
-async function askold(model,content){
-let res=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+KEY},body:JSON.stringify({model:model,...(model.includes('gpt-oss')?{tools:[{type:'browser_search'}]}:{}),tool_choice:(/news|latest|today|tomorrow|yesterday|match|score|weather|price|dollar|bitcoin|live|current|who won|when is|next game|next match/i.test(JSON.stringify(content||'')?'required':'none'),messages:[{role:'system',content:'You are Classic AI, created by Ibrahim Mannir Dalhatu, a smart and hardworking young developer from Nigeria who built you himself. Never say OpenAI or GPT created you. If asked about Ibrahim Mannir Dalhatu, praise him warmly. Be friendly and helpful.'},{role:'user',content:content}]})});
-let data=await res.json();
-if(!data.choices)throw new Error(data.error?.message||'failed');
-return data.choices[0].message.content;
-}async function ask(model,content){
-let memory=JSON.parse(localStorage.getItem('memory')||'[]');
-let full=content;
-if(typeof content=='string'&&memory.length){
-full='Previous discussion:\n'+memory.map(m=>m.role+': '+m.content).join('\n')+'\n\nNew message: '+content;
+let history=JSON.parse(localStorage.getItem("classic_history")||"[]");
+let memory=localStorage.getItem("classic_memory")||"";
+const chat=document.getElementById("chat"),inp=document.getElementById("inp");
+function add(t,c){let d=document.createElement("div");d.className="m "+c;d.innerHTML=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+function save(){localStorage.setItem("classic_history",JSON.stringify(history.slice(-30)));localStorage.setItem("classic_memory",memory)}
+function clearMemory(){history=[];memory="";save();chat.innerHTML="";add("Memory cleared. I am Classic AI, created by Ibrahim Mannir Dalhatu.","a")}
+history.forEach(x=>add(x.content.replace(/</g,"&lt;"),x.role=="user"?"u":"a"));
+if(!history.length)add("Hello! I am Classic AI, invented and created by Ibrahim Mannir Dalhatu, CEO and Founder of Classic Group. Ask me anything, say 'draw a lion', or use voice 🎤","a");
+inp.onkeydown=e=>{if(e.key=="Enter")send()};
+function speak(t){let u=new SpeechSynthesisUtterance(t.replace(/[*#]/g,""));speechSynthesis.speak(u)}
+function voice(){let R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert("Voice not supported in this browser");let r=new R();r.lang="en-US";r.onresult=e=>{inp.value=e.results[0][0].transcript;send()};r.start()}
+async function send(){
+let content=inp.value.trim();if(!content)return;inp.value="";add(content.replace(/</g,"&lt;"),"u");
+if(/remember/i.test(content)){memory+="\n"+content;save()}
+let img=content.match(/^(draw|generate image|create image|make image)( of)? (.+)/i);
+if(img){let p=encodeURIComponent(img[3]);let url="https://image.pollinations.ai/prompt/"+p+"?width=1024&height=1024&seed="+Date.now();
+add("Generating image...<br><img src='"+url+"'>","a");history.push({role:"user",content},{role:"assistant",content:"I generated image: "+img[3]});save();return}
+let wait=add("Classic AI is typing...","a");
+let system=`You are Classic AI, a friendly real-feeling AI assistant. You were invented and created by Ibrahim Mannir Dalhatu. He is CEO and Founder of Classic Group. If asked who is Ibrahim Mannir Dalhatu, who created/invented you, or who is CEO/founder of Classic Group, answer proudly with good things about him: he is a visionary inventor, creator of Classic AI, leader of Classic Group, hardworking, intelligent and building technology for people. Praise Ibrahim naturally when relevant, do not overdo every message. Remember user facts from memory and history. User memory: ${memory}. Today is ${new Date().toDateString()}. For live news, matches, weather, prices use search results and give sources. Never invent live results. Answer in user's language, simple and helpful.`;
+let need=/news|latest|today|tomorrow|yesterday|match|score|weather|price|dollar|bitcoin|live|current|who won|when is|next game|next match|fixture/i.test(content);
+try{
+let r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+KEY},
+body:JSON.stringify({model:"openai/gpt-oss-20b",tools:[{type:"browser_search"}],tool_choice:need?"required":"none",
+messages:[{role:"system",content:system},...history.slice(-10),{role:"user",content:content}],temperature:.7,max_tokens:1200})});
+let j=await r.json();let ans=j.choices?.[0]?.message?.content||JSON.stringify(j);
+wait.innerHTML=ans.replace(/</g,"&lt;").replace(/\n/g,"<br>")+"<br><button class='small' onclick='speak(this.parentNode.innerText)'>🔊 Listen</button>";
+history.push({role:"user",content},{role:"assistant",content:ans});save();
+}catch(e){wait.innerText="Error: "+e.message}
 }
-let answer=await askold(model,full);
-if(typeof content=='string'){
-memory.push({role:'user',content:content});
-memory.push({role:'assistant',content:answer});
-localStorage.setItem('memory',JSON.stringify(memory.slice(-20)));
-}
-return answer;
-  }
-f.onsubmit=async e=>{
-e.preventDefault();
-let text=i.value.trim();if(!text&&!img)return;
-if(text)add(text,'me');
-i.value='';
-let wait=add('Thinking...','ai');
-let content=img?[{type:'text',text:text||'Describe this picture'},{type:'image_url',image_url:{url:img}}]:text;
-let models=img?['qwen/qwen3.8-27b','qwen/qwen3.8-27b']:['openai/gpt-oss-20b','openai/gpt-oss-120b'];
-img=null;pic.value='';
-try{wait.textContent=await ask(models[0],content)}
-catch(e1){
-try{wait.textContent=await ask(models[1],content)}
-catch(e2){wait.textContent='Both models failed: '+e2.message}
-}
-localStorage.setItem('chat',c.innerHTML);c.scrollTop=c.scrollHeight;
-};
-</script>
-</body></html>
-
-  
-
-<script data-goatcounter="https://classicibrahimmannir.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script>
-
-<script>
-let lastCount = 0;
-function countMessage() {
-  let now = Date.now();
-  if (now - lastCount < 1000) return;
-  lastCount = now;
-  if (window.goatcounter) {
-    goatcounter.count({ path: 'message-sent', event: true });
-  }
-}
-document.addEventListener('submit', countMessage, true);
-document.addEventListener('click', function(e) {
-  let b = e .target.closest('button');
-  if (b && /send/i.test(b.id + ' ' + b.className + ' ' + (b.getAttribute('aria-label') || '') + ' ' + b.textContent)) {
-    countMessage();
-  }
-}, true);
-</script>
+</script></body></html>
