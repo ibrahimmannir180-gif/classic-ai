@@ -181,3 +181,9 @@ chatHistory.push({role:"user",content},{role:"assistant",content:ans.slice(0,100
 }catch(e){alert("Send error: "+e.message)}
 document.getElementById("stopBtn").style.display="none"}
 </script></body></html>
+<script data-goatcounter="https://classicibrahimmannir.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>
+let uid=localStorage.getItem('classic_uid');
+if(!uid){uid=Math.random().toString(36).slice(2,8);localStorage.setItem('classic_uid',uid);}
+setTimeout(()=>{if(window.goatcounter)goatcounter.count({path:'user-'+uid,event:true});},1500);
+</script>
