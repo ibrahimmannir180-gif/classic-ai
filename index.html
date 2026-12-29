@@ -158,8 +158,9 @@ let ans=!askCreator?(hausa?"Ni ne Classic AI, mataimakin ka na AI. Yaya zan taim
 :"I am Classic AI. I was invented and created by Ibrahim Mannir Dalhatu, CEO and Founder of Classic Group. Ibrahim Mannir Dalhatu is a visionary inventor building technology for people.");
 add(ans,"a");chatHistory.push({role:"user",content},{role:"assistant",content:ans});save();if(voiceReply)speak(ans);return}
 if(/remember|ka tuna|ki tuna/i.test(content)){memory+="\n"+content;save()}
-if(selectedImage&&/put me|make me|wear|inside|background|remove|add|change|turn me|dress me/i.test(content))img=[0,0,0,content];
-if(img){await drawImage(img[3],hausa);selectedImage="";chatHistory.push({role:"user",content},{role:"assistant",content:"I generated image: "+img[3]});save();return}
+let img=content.match(/^(draw|generate image|create image|make image|edit this|edit|change this|zana|yi hoto|ka zana|gyara)( of| na)? (.+)/i);
+if(selectedImage&&/put me|put him|put her|make me|wear|inside|background|remove|add|change|turn me|dress me/i.test(content))img=[0,0,0,content];
+
 let wait=add(hausa?"Classic AI yana rubutu...":"Classic AI is typing...","a",false);
 let langRule=hausa?"User is speaking Hausa. Reply in Hausa only, simple clear Hausa. Do not reply in English unless user asks translation.":"User is speaking English. Reply in English only. If user mixes Hausa and English, reply in same mix.";
 let system=`You are Classic AI, friendly AI. You understand Hausa and English perfectly. ${langRule} You are not OpenAI, not ChatGPT, not Meta AI, not Gemini, not Google AI. Never mention Ibrahim Mannir Dalhatu or Classic Group unless user asks who created/invented you, who is Ibrahim Mannir Dalhatu, or CEO/founder of Classic Group. Only then say: I was invented and created by Ibrahim Mannir Dalhatu, CEO and Founder of Classic Group. ${document.getElementById("mode").value} Memory: ${memory.slice(-800)}. Today ${new Date().toDateString()}. Use search for live news/match/weather/price, never invent.`;
