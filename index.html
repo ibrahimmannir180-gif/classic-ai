@@ -43,8 +43,8 @@ code{background:#0003;padding:2px 5px;border-radius:5px}pre{background:#0005;pad
 <script>
 window.onerror=function(m){alert("Code error: "+m)};
 // ADD YOUR KEYS HERE
-const ZAI_KEY"6edbf0236300421f9b3abfb4f5753b5c.gshVzhrFJ9hOGVh6"
-const KILO_CODE_KEY="kilo_pat_cVNYFcYd65wG3kUTdlD1Jp08fGj_qjFTq2imxQC6VMcXmmS7w"
+const ZAI_KEY="6edbf0236300421f9b3abfb4f5753b5c.gshVzhrFJ9hOGVh6";
+const KILO_CODE_KEY="kilo_pat_cVNYFcYd65wG3kUTdlD1Jp08fGj_qjFTq2imxQC6VMcXmmS7w";
 const KEY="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";
 const GEMINI_KEY="AQ.Ab8RN6IKUOT36KMLM4pfipVesCbAdFXgrYWye0sKnKmEtM-X0w";
 const MISTRAL_KEY="mstrl_gvc4E5Kh5lpBN0Kplz0BmudXX3AAEjGG_3HlYRe";
@@ -114,7 +114,7 @@ body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{parts:
 let j=await r.json();return j.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"";
 }catch(e){return ""}}
 async function askCloudflare(system,content){
-try{if(CLOUDFLARE_KEY.includes("ADD_")||!CF_KEY)return "";
+try{if(CLOUDFLARE_KEY.includes("ADD_")||!CF_KEY||CF_KEY=="XXX")return "";
 let r=await fetch("https://api.cloudflare.com/client/v4/accounts/"+CLOUDFLARE_ACCOUNT_ID+"/ai/run/@cf/meta/llama-3.1-8b-instruct",{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+CF_KEY},
 body:JSON.stringify({messages:[{role:"system",content:system},{role:"user",content:content}],max_tokens:600})});
 let j=await r.json();return j.result?.response||""}catch(e){return ""}}
@@ -130,7 +130,7 @@ let j=await r.json();let part=j.candidates?.[0]?.content?.parts?.find(p=>p.inlin
 if(part){show("data:"+(part.inlineData.mimeType||"image/png")+";base64,"+part.inlineData.data);return}
 throw "no image";
 }catch(e){
-try{if(!CLOUDFLARE_KEY.includes("ADD_")&&CF_KEY){
+try{if(!CLOUDFLARE_KEY.includes("ADD_")&&CF_KEY&&CF_KEY!="XXX"){
 let r=await fetch("https://api.cloudflare.com/client/v4/accounts/"+CLOUDFLARE_ACCOUNT_ID+"/ai/run/@cf/black-forest-labs/flux-1-schnell",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+CF_KEY},
 body:JSON.stringify({prompt:"high quality, detailed, realistic, "+prompt,steps:8})});
 let j=await r.json();if(j.result?.image){show("data:image/jpeg;base64,"+j.result.image);return}}
@@ -138,11 +138,13 @@ let j=await r.json();if(j.result?.image){show("data:image/jpeg;base64,"+j.result
 show("https://image.pollinations.ai/prompt/"+encodeURIComponent(prompt)+"?width=1024&height=1024&seed="+Date.now())}}
 async function askOthers(system,content){
 let providers=[
-{url:"https://api.mistral.ai/v1/chat/completions",key:MISTRAL_KEY,model:"mistral-small-latest"},
+{url:"https://api.z.ai/api/paas/v4/chat/completions",key:ZAI_KEY,model:"glm-4.5-flash"},
+{url:"https://api.kilo.ai/api/gateway/chat/completions",key:KILO_CODE_KEY,model:"kilo-auto/free"},
 {url:"https://api.deepinfra.com/v1/openai/chat/completions",key:DEEPINFRA_KEY,model:"meta-llama/Meta-Llama-3.1-8B-Instruct"},
-{url:"https://models.github.ai/inference/chat/completions",key:GITHUB_KEY,model:"openai/gpt-4o-mini"},
-{url:"https://api.upstage.ai/v1/chat/completions",key:CONSOLE_KEY,model:"solar-mini"}];
-for(let p of providers){try{if(!p.key||p.key.includes("ADD_"))continue;
+{url:"https://api.upstage.ai/v1/chat/completions",key:CONSOLE_KEY,model:"solar-mini"},
+{url:"https://api.mistral.ai/v1/chat/completions",key:MISTRAL_KEY,model:"mistral-small-latest"},
+{url:"https://models.github.ai/inference/chat/completions",key:GITHUB_KEY,model:"openai/gpt-4o-mini"}];
+for(let p of providers){try{if(!p.key||p.key=="XXX"||p.key.includes("ADD_"))continue;
 let r=await fetch(p.url,{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+p.key},
 body:JSON.stringify({model:p.model,messages:[{role:"system",content:system},{role:"user",content:content}],temperature:.7,max_tokens:600})});
 let j=await r.json();let ans=j.choices?.[0]?.message?.content;if(ans)return ans;
@@ -162,7 +164,7 @@ add(ans,"a");chatHistory.push({role:"user",content},{role:"assistant",content:an
 if(/remember|ka tuna|ki tuna/i.test(content)){memory+="\n"+content;save()}
 let img=content.match(/^(draw|generate image|create image|make image|edit this|edit|change this|zana|yi hoto|ka zana|gyara)( of| na)? (.+)/i);
 if(selectedImage&&/put me|put him|put her|make me|wear|inside|background|remove|add|change|turn me|dress me/i.test(content))img=[0,0,0,content];
-
+if(img){await drawImage(img[3]||content,hausa);selectedImage="";return}
 let wait=add(hausa?"Classic AI yana rubutu...":"Classic AI is typing...","a",false);
 let langRule=hausa?"User is speaking Hausa. Reply in Hausa only, simple clear Hausa. Do not reply in English unless user asks translation.":"User is speaking English. Reply in English only. If user mixes Hausa and English, reply in same mix.";
 let system=`You are Classic AI, friendly AI. You understand Hausa and English perfectly. ${langRule} You are not OpenAI, not ChatGPT, not Meta AI, not Gemini, not Google AI. Never mention Ibrahim Mannir Dalhatu or Classic Group unless user asks who created/invented you, who is Ibrahim Mannir Dalhatu, or CEO/founder of Classic Group. Only then say: I was invented and created by Ibrahim Mannir Dalhatu, CEO and Founder of Classic Group. ${document.getElementById("mode").value} Memory: ${memory.slice(-800)}. Today ${new Date().toDateString()}. Use search for live news/match/weather/price, never invent.`;
