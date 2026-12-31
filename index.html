@@ -177,7 +177,7 @@ else{body={model:document.getElementById("model").value,messages:[{role:"system"
 if(need){body.model="openai/gpt-oss-20b";body.max_tokens=2500;body.tools=[{type:"browser_search"}];body.tool_choice="required"}}
 selectedImage="";controller=new AbortController();document.getElementById("stopBtn").style.display="block";
 let ans="";
-if(need||hadImage){ans=await askAI(body);if(!ans&&!hadImage)ans=await askOthers(system,content)}
+if(need||hadImage){ans=await askAI(body);if(!ans&&!hadImage)ans=await askGemini(system,content)
 else{ans=await askOthers(system,content);if(!ans)ans=await askAI(body)}
 if(!ans&&!hadImage)ans=await askGemini(system,content);
 
