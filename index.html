@@ -173,7 +173,7 @@ let userMsg=selectedImage?{role:"user",content:[{type:"text",text:content},{type
 let hadImage=!!selectedImage;let body;
 if(selectedImage){body={model:"qwen/qwen3.8-27b",messages:[{role:"system",content:system},userMsg],max_tokens:600}}
 else{body={model:document.getElementById("model").value,messages:[{role:"system",content:system},...chatHistory.slice(-4).map(x=>({role:x.role,content:String(x.content).slice(0,500)})),userMsg],temperature:.7,max_tokens:600};
-if(need){body.tools=[{type:"browser_search"}]}}
+if(need){body.model="openai/gpt-oss-20b";body.tools=[{type:"browser_search"}]}}
 selectedImage="";controller=new AbortController();document.getElementById("stopBtn").style.display="block";
 let ans="";
 if(need||hadImage){ans=await askAI(body);if(!ans&&!hadImage)ans=await askOthers(system,content)}
