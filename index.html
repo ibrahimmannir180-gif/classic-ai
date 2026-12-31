@@ -173,11 +173,14 @@ let userMsg=selectedImage?{role:"user",content:[{type:"text",text:content},{type
 let hadImage=!!selectedImage;let body;
 if(selectedImage){body={model:"qwen/qwen3.8-27b",messages:[{role:"system",content:system},userMsg],max_tokens:600}}
 else{body={model:document.getElementById("model").value,messages:[{role:"system",content:system},...chatHistory.slice(-4).map(x=>({role:x.role,content:String(x.content).slice(0,500)})),userMsg],temperature:.7,max_tokens:600};
-if(need){body.model="groq/compound"}
+if(need){body.tools=[{type:"browser_search"}];body.tool_choice="required"}}
 selectedImage="";controller=new AbortController();document.getElementById("stopBtn").style.display="block";
-let ans=await askAI(body);
+let ans="";
+if(need||hadImage){ans=await askAI(body);if(!ans&&!hadImage)ans=await askOthers(system,content)}
+else{ans=await askOthers(system,content);if(!ans)ans=await askAI(body)}
 if(!ans&&!hadImage)ans=await askGemini(system,content);
-if(!ans&&!hadImage)ans=await askOthers(system,content);
+
+
 if(!ans){wait.innerText=hausa?"Server ya cika, jira dakika 1 ka sake gwadawa.":"Server busy, wait 1 minute and try again.";document.getElementById("stopBtn").style.display="none";return}
 ans=ans.replace(/OpenAI|ChatGPT|Meta AI|Gemini|Google AI/gi,"Classic AI");
 wait.remove();add(ans,"a");if(voiceReply)speak(ans);
