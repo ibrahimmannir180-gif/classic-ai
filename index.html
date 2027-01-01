@@ -138,10 +138,12 @@ return ""}
 async function askLive(system,content){
 try{
 let rss="https://news.google.com/rss/search?q="+encodeURIComponent("Nigeria when:1d")+"&hl=en-NG&gl=NG&ceid=NG:en";
-let r=await timedFetch("https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(rss),{},30000);
-let txt=await r.text();
-let xml=new DOMParser().parseFromString(txt,"text/xml");
-let items=[...xml.querySelectorAll("item")].slice(0,8);
+let r=await timedFetch("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(rss),{},30000);
+let j=await r.json();
+let items=(j.items||[]).slice(0,8);
+
+
+
 let heads=items.map(i=>"- "+i.querySelector("title").textContent).join("\n");
 if(!heads)return "DEBUG: no headlines fetched";
 let out=await askOthers(system,content+"\n\nI fetched these live headlines for you. Summarize them. Do not say you have no live access:\n"+heads);
