@@ -135,18 +135,31 @@ if(ans)return ans;
 window.lastErr=model+": "+(j.error?.message||JSON.stringify(j).slice(0,200));
 }catch(e){window.lastErr=model+": "+e.message}}
 return ""}
-  async function askLive(system,content){
+async function askLive(system,content){
 try{
-let q=/nigeria|labarai|labaran/i.test(content)?"Nigeria":content.replace(/latest|news|today|live/gi,"").trim()||"Nigeria";
-let r=await timedFetch("https://api.gdeltproject.org/api/v2/doc/doc?query="+encodeURIComponent(q)+"&mode=artlist&maxrecords=10&format=json&sort=datedesc",{},15000);
-let j=await r.json();let arts=j.articles||[];
-if(!arts.length)throw "no news";
-let heads=arts.map((a,i)=>(i+1)+". "+a.title+" ("+(a.domain||"")+" "+(a.seendate||"")+")").join("\n");
+let rss="https://news.google.com/rss/search?q="+encodeURIComponent("Nigeria when:1d")+"&hl=en-NG&gl=NG&ceid=NG:en";
+let r=await timedFetch("https://api.allorigins.win/raw?url="+encodeURIComponent(rss),{},15000);
+let txt=await r.text();
+let xml=new DOMParser().parseFromString(txt,"text/xml");
+let items=[...xml.querySelectorAll("item")].slice(0,8);
+let heads=items.map(i=>"- "+i.querySelector("title").textContent).join("\n");
+if(!heads)return "DEBUG: no headlines fetched";
 let out=await askOthers(system,content+"\n\nI fetched these live headlines for you. Summarize them. Do not say you have no live access:\n"+heads);
 if(!out||/don't have live|no live|can't reliably|cannot reliably/i.test(out))return "📰 Live headlines:\n"+heads;
 return out;
-}catch(e){window.lastErr="Live: "+e.message;return ""}}
-async function askCloudflare(system,content){
+}catch(e){return "DEBUG live error: "+e.message}
+}
+async function askCloudflare(system,content){  
+
+
+
+
+
+
+
+
+
+
 try{if(CLOUDFLARE_KEY.includes("PASTE_")||!CF_KEY)return "";
 let r=await timedFetch("https://api.cloudflare.com/client/v4/accounts/"+CLOUDFLARE_ACCOUNT_ID+"/ai/run/@cf/meta/llama-3.1-8b-instruct",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+CF_KEY},
 body:JSON.stringify({messages:[{role:"system",content:system},{role:"user",content:content}],max_tokens:600})},20000);
