@@ -194,6 +194,7 @@ if(need||hadImage){
   ans=await askOthers(system,content);
   if(!ans)ans=await askAI(body);
 }
+if(need&&!ans)ans=await askAI({model:"groq/compound-mini",messages:[{role:"system",content:system},{role:"user",content:content}],max_tokens:800});
 if(!ans&&!hadImage)ans=await askGemini(system,content);
 if(!ans){wait.innerText=hausa?"Server ya cika, jira dakika 1 ka sake gwadawa.":"Server busy, wait 1 minute and try again.";document.getElementById("stopBtn").style.display="none";return}
 ans=ans.replace(/OpenAI|ChatGPT|Meta AI|Gemini|Google AI/gi,"Classic AI");
