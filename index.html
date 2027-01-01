@@ -204,9 +204,11 @@ if(need){body.model="openai/gpt-oss-20b";body.max_tokens=2500;body.tools=[{type:
 selectedImage="";controller=new AbortController();document.getElementById("stopBtn").style.display="block";
 let ans="";
 if(need&&!hadImage){
-  ans=await askGeminiLive(system,content);
-  if(!ans)ans=await askAI(body);
-  if(!ans)ans=await askGemini(system,content);
+  ans=await askAI(body);
+  if(!ans){let g=window.lastErr;ans=await askGeminiLive(system,content);if(!ans)window.lastErr=g+" | "+window.lastErr}
+}
+
+
 }else if(hadImage){
   ans=await askAI(body);
 }else{
