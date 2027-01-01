@@ -14,7 +14,7 @@ button{border:0;border-radius:50%;width:42px;height:42px;font-size:17px;backgrou
 code{background:#0003;padding:2px 5px;border-radius:5px}pre{background:#0005;padding:10px;overflow:auto;border-radius:10px}
 </style></head>
 <body>
-<div id="top">Classic AI v25
+<div id="top">Classic AI v27
 <button class="small" onclick="newChat()">➕ New</button>
 <button class="small" onclick="clearMemory()">Clear memory</button>
 <button class="small" onclick="document.body.classList.toggle('light')">🌙/☀️</button>
@@ -42,7 +42,7 @@ code{background:#0003;padding:2px 5px;border-radius:5px}pre{background:#0005;pad
 </div>
 <script>
 window.onerror=function(m){alert("Code error: "+m)};
-// ADD YOUR KEYS HERE
+// PASTE YOUR KEYS HERE
 const ZAI_KEY="6edbf0236300421f9b3abfb4f5753b5c.gshVzhrFJ9hOGVh6";
 const KILO_CODE_KEY="kilo_pat_cVNYFcYd65wG3kUTdlD1Jp08fGj_qjFTq2imxQC6VMcXmmS7w";
 const KEY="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";
@@ -58,7 +58,7 @@ let memory=localStorage.getItem("classic_memory")||"",selectedImage="",recorder,
 const chat=document.getElementById("chat"),inp=document.getElementById("inp");
 function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function fmt(t){return esc(t).replace(/```([\s\S]*?)```/g,"<pre>$1</pre>").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\n/g,"<br>")}
-function isHausa(t){return /\b(sannu|lafiya|ina kwana|ina wuni|barka|nagode|na gode|waye|wa ye|kirkir|ƙirƙir|yaya|kake|kike|menene|me ne|labarai|labaran|yau|gobe|jiya|koya|mini|turanci|hausa|kasuwanci|kudi|kuɗi|shawarar|karamin|ƙaramin|don Allah|allah|mene|ina|wani|wata|yana|tana|zan|zaka|zaki|mu|ku|su|ni|kai|ke)\b/i.test(t)}
+function isHausa(t){return /\b(sannu|lafiya|ina kwana|ina wuni|barka|nagode|na gode|waye|wa ye|kirkir|ƙirƙir|yaya|kake|kike|menene|me ne|labarai|labaran|yau|gobe|jiya|koya|mini|turanci|hausa|kasuwanci|kudi|kuɗi|shawarar|karamin|ƙaramin|don Allah|mene|ina|wani|wata|yana|tana|zan|zaka|zaki)\b/i.test(t)}
 function add(t,c,raw){let d=document.createElement("div");d.className="m "+c;d.innerHTML=c=="a"?fmt(t):esc(t);
 if(c=="a"&&raw!==false){let b=document.createElement("div");
 b.innerHTML=`<button class="small" onclick="speak(this.parentNode.parentNode.innerText)">🔊 Listen</button>
@@ -94,30 +94,36 @@ recorder.ondataavailable=e=>chunks.push(e.data);
 recorder.onstop=async()=>{
 stream.getTracks().forEach(t=>t.stop());
 let wait=add("Listening... / Ina sauraro...","a",false);
+try{
 let fd=new FormData();
 fd.append("file",new Blob(chunks,{type:recorder.mimeType||"audio/webm"}),"voice.webm");
 fd.append("model","whisper-large-v3-turbo");fd.append("temperature","0");
 fd.append("prompt","Hausa and English. Sannu, lafiya lau, waye kai, wa ya kirkire ka, Ibrahim Mannir Dalhatu, Classic AI. Hello, who are you, who created you.");
 let r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+KEY},body:fd});
 let j=await r.json();wait.remove();
-if(j.text){inp.value=j.text.trim();send(true)}else add("Voice error, try again. / Kuskuren murya, sake gwadawa.","a")};
+if(j.text){inp.value=j.text.trim();send(true)}else add("Voice error, try again. / Kuskuren murya, sake gwadawa.","a");
+}catch(e){wait.remove();add("Voice error, try again. / Kuskuren murya, sake gwadawa.","a")}};
 recorder.start(250);mic.innerText="⏹️";add("Recording... speak close to phone, Hausa or English, press ⏹️","a",false);
 }catch(e){add("Microphone blocked. Allow microphone permission.","a")}}
+function timedFetch(url,opt,ms){
+let c=new AbortController();let t=setTimeout(()=>c.abort(),ms||20000);
+if(controller)controller.signal.addEventListener("abort",()=>c.abort(),{once:true});
+return fetch(url,Object.assign({},opt,{signal:c.signal})).finally(()=>clearTimeout(t))}
 async function askAI(body){
-try{body.max_completion_tokens=2000;delete body.max_tokens;if(body.model.includes("gpt-oss"))body.reasoning_effort="low";
-let r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+KEY},body:JSON.stringify(body)});
+try{body.max_completion_tokens=body.max_tokens||600;delete body.max_tokens;
+if(String(body.model).includes("gpt-oss"))body.reasoning_effort="low";
+let r=await timedFetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+KEY},body:JSON.stringify(body)},30000);
 let j=await r.json();return j.choices?.[0]?.message?.content||""}catch(e){return ""}}
 async function askGemini(system,content){
 try{let old=chatHistory.slice(-4).map(x=>(x.role=="user"?"User: ":"Classic AI: ")+String(x.content).slice(0,500)).join("\n");
-let r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite
-:generateContent",{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json","x-goog-api-key":GEMINI_KEY},
-body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{parts:[{text:old+"\nUser: "+content}]}],tools:[{google_search:{}}],generationConfig:{temperature:.7,maxOutputTokens:800}})});
+let r=await timedFetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":GEMINI_KEY},
+body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{parts:[{text:old+"\nUser: "+content}]}],tools:[{google_search:{}}],generationConfig:{temperature:.7,maxOutputTokens:800}})},30000);
 let j=await r.json();return j.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"";
 }catch(e){return ""}}
 async function askCloudflare(system,content){
-try{if(CLOUDFLARE_KEY.includes("ADD_")||!CF_KEY||CF_KEY=="XXX")return "";
-let r=await fetch("https://api.cloudflare.com/client/v4/accounts/"+CLOUDFLARE_ACCOUNT_ID+"/ai/run/@cf/meta/llama-3.1-8b-instruct",{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+CF_KEY},
-body:JSON.stringify({messages:[{role:"system",content:system},{role:"user",content:content}],max_tokens:600})});
+try{if(CLOUDFLARE_KEY.includes("PASTE_")||!CF_KEY)return "";
+let r=await timedFetch("https://api.cloudflare.com/client/v4/accounts/"+CLOUDFLARE_ACCOUNT_ID+"/ai/run/@cf/meta/llama-3.1-8b-instruct",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+CF_KEY},
+body:JSON.stringify({messages:[{role:"system",content:system},{role:"user",content:content}],max_tokens:600})},20000);
 let j=await r.json();return j.result?.response||""}catch(e){return ""}}
 async function drawImage(prompt,hausa){
 let d=add(hausa?"Ina yin hoto... jira":"Drawing... wait","a",false);
@@ -131,7 +137,7 @@ let j=await r.json();let part=j.candidates?.[0]?.content?.parts?.find(p=>p.inlin
 if(part){show("data:"+(part.inlineData.mimeType||"image/png")+";base64,"+part.inlineData.data);return}
 throw "no image";
 }catch(e){
-try{if(!CLOUDFLARE_KEY.includes("ADD_")&&CF_KEY&&CF_KEY!="XXX"){
+try{if(!CLOUDFLARE_KEY.includes("PASTE_")&&CF_KEY){
 let r=await fetch("https://api.cloudflare.com/client/v4/accounts/"+CLOUDFLARE_ACCOUNT_ID+"/ai/run/@cf/black-forest-labs/flux-1-schnell",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+CF_KEY},
 body:JSON.stringify({prompt:"high quality, detailed, realistic, "+prompt,steps:8})});
 let j=await r.json();if(j.result?.image){show("data:image/jpeg;base64,"+j.result.image);return}}
@@ -145,12 +151,15 @@ let providers=[
 {url:"https://api.upstage.ai/v1/chat/completions",key:CONSOLE_KEY,model:"solar-mini"},
 {url:"https://api.mistral.ai/v1/chat/completions",key:MISTRAL_KEY,model:"mistral-small-latest"},
 {url:"https://models.github.ai/inference/chat/completions",key:GITHUB_KEY,model:"openai/gpt-4o-mini"}];
-for(let p of providers){try{if(!p.key||p.key=="XXX"||p.key.includes("ADD_"))continue;
-let r=await fetch(p.url,{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+p.key},
-body:JSON.stringify({model:p.model,messages:[{role:"system",content:system},{role:"user",content:content}],temperature:.7,max_tokens:600})});
+for(let p of providers){try{if(!p.key||p.key.includes("PASTE_"))continue;
+let r=await timedFetch(p.url,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+p.key},
+body:JSON.stringify({model:p.model,messages:[{role:"system",content:system},{role:"user",content:content}],temperature:.7,max_tokens:600})},15000);
 let j=await r.json();let ans=j.choices?.[0]?.message?.content;if(ans)return ans;
-}catch(e){}}
+}catch(e){if(controller&&controller.signal.aborted)return ""}}
 return await askCloudflare(system,content)}
+function speak(t){speechSynthesis.cancel();let clean=t.replace(/🔊 Listen|📋 Copy|✅ Copied|↗️ Share|🔄 Again|[*#]/g,"");let u=new SpeechSynthesisUtterance(clean);
+u.lang=/[\u0600-\u06FF]/.test(clean)?"ar":/[\u4e00-\u9fff]/.test(clean)?"zh-CN":/[\u0400-\u04FF]/.test(clean)?"ru":/[\u0900-\u097F]/.test(clean)?"hi":isHausa(clean)?"ha-NG":/\b(bonjour|merci|je|vous|est)\b/i.test(clean)?"fr":/\b(hola|gracias|usted|está)\b/i.test(clean)?"es":/\b(olá|obrigado|você|está)\b/i.test(clean)?"pt":"en-US";
+speechSynthesis.speak(u)}
 async function send(fromVoice){
 try{voiceReply=!!fromVoice;
 let content=inp.value.trim();if(!content&&selectedImage)content="What is in this image? Describe it.";if(!content){alert("Write message first");return}inp.value="";lastUser=content;
@@ -169,6 +178,7 @@ if(img){await drawImage(img[3]||content,hausa);selectedImage="";return}
 let wait=add(hausa?"Classic AI yana rubutu...":"Classic AI is typing...","a",false);
 let langRule=hausa?"User is speaking Hausa. Reply in Hausa only, simple clear Hausa. Do not reply in English unless user asks translation.":"User is speaking English. Reply in English only. If user mixes Hausa and English, reply in same mix.";
 let system=`You are Classic AI, friendly AI. You understand Hausa and English perfectly. ${langRule} You are not OpenAI, not ChatGPT, not Meta AI, not Gemini, not Google AI. Never mention Ibrahim Mannir Dalhatu or Classic Group unless user asks who created/invented you, who is Ibrahim Mannir Dalhatu, or CEO/founder of Classic Group. Only then say: I was invented and created by Ibrahim Mannir Dalhatu, CEO and Founder of Classic Group. ${document.getElementById("mode").value} Memory: ${memory.slice(-800)}. Today ${new Date().toDateString()}. Use search for live news/match/weather/price, never invent.`;
+system+=" Understand any language the user writes. Always reply in the same language as the user, any language in the world. If user mixes languages, mix the same way. Translate when user asks.";
 let need=/news|latest|today|tomorrow|yesterday|match|score|weather|price|dollar|bitcoin|live|current|who won|next game|next match|fixture|labarai|labaran|yau|gobe|farashin|dala/i.test(content);
 let userMsg=selectedImage?{role:"user",content:[{type:"text",text:content},{type:"image_url",image_url:{url:selectedImage}}]}:{role:"user",content:content};
 let hadImage=!!selectedImage;let body;
@@ -177,21 +187,25 @@ else{body={model:document.getElementById("model").value,messages:[{role:"system"
 if(need){body.model="openai/gpt-oss-20b";body.max_tokens=2500;body.tools=[{type:"browser_search"}];body.tool_choice="required"}}
 selectedImage="";controller=new AbortController();document.getElementById("stopBtn").style.display="block";
 let ans="";
-if(need||hadImage){ans=await askAI(body);if(!ans&&!hadImage)ans=await askGemini(system,content)
-else{ans=await askOthers(system,content);if(!ans)ans=await askAI(body)}
+if(need||hadImage){
+  ans=await askAI(body);
+  if(!ans&&!hadImage)ans=await askGemini(system,content);
+}else{
+  ans=await askOthers(system,content);
+  if(!ans)ans=await askAI(body);
+}
 if(!ans&&!hadImage)ans=await askGemini(system,content);
-
-
 if(!ans){wait.innerText=hausa?"Server ya cika, jira dakika 1 ka sake gwadawa.":"Server busy, wait 1 minute and try again.";document.getElementById("stopBtn").style.display="none";return}
 ans=ans.replace(/OpenAI|ChatGPT|Meta AI|Gemini|Google AI/gi,"Classic AI");
 wait.remove();add(ans,"a");if(voiceReply)speak(ans);
 chatHistory.push({role:"user",content},{role:"assistant",content:ans.slice(0,1000)});save();
 }catch(e){alert("Send error: "+e.message)}
 document.getElementById("stopBtn").style.display="none"}
-</script></body></html>
+</script>
 <script data-goatcounter="https://classicibrahimmannir.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script>
 let uid=localStorage.getItem('classic_uid');
 if(!uid){uid=Math.random().toString(36).slice(2,8);localStorage.setItem('classic_uid',uid);}
-setTimeout(()=>{if(window.goatcounter)goatcounter.count({path:'user-'+uid,event:true});},1500);
-</script>
+setTimeout(()=>{if(window.goatcounter)goatcounter.
+  </script>
+</body></html>
