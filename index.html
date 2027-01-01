@@ -144,7 +144,7 @@ let items=(j.items||[]).slice(0,8);
 
 
 
-let heads=items.map(i=>"- "+i.querySelector("title").textContent).join("\n");
+let heads=items.map(i=>"- "+i.title).join("\n");
 if(!heads)return "DEBUG: no headlines fetched";
 let out=await askOthers(system,content+"\n\nI fetched these live headlines for you. Summarize them. Do not say you have no live access:\n"+heads);
 if(!out||/don't have live|no live|can't reliably|cannot reliably/i.test(out))return "📰 Live headlines:\n"+heads;
