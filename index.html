@@ -43,15 +43,15 @@ code{background:#0003;padding:2px 5px;border-radius:5px}pre{background:#0005;pad
 <script>
 window.onerror=function(m){alert("Code error: "+m)};
 // PASTE YOUR KEYS HERE
-const ZAI_KEY="6edbf0236300421f9b3abfb4f5753b5c.gshVzhrFJ9hOGVh6";
-const KILO_CODE_KEY="kilo_pat_cVNYFcYd65wG3kUTdlD1Jp08fGj_qjFTq2imxQC6VMcXmmS7w";
-const KEY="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";
-const GEMINI_KEY="AQ.Ab8RN6IILk_bO_XQSEAqaeS-Vk5ShEfMr8R1j8qlqmQj9D_wng";
-const MISTRAL_KEY="mstrl_gvc4E5Kh5lpBN0Kplz0BmudXX3AAEjGG_3HlYRe";
-const DEEPINFRA_KEY="sk-di-ILmdgT0ac4PWrFIhwCAvJAirqSVlc1w8";
-const GITHUB_KEY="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";
-const CONSOLE_KEY="up_qXPfIO9STFPZk3rlyd1KoElk84zZT";
-const CLOUDFLARE_KEY="cfut_IQVrTZ1Vt0gHyLKsGLeiE8R3QAu59OEE4GqfzS0Xa1482fb2";
+const ZAI_KEY="";
+const KILO_CODE_KEY="";
+const KEY="";
+const GEMINI_KEY="";
+const MISTRAL_KEY="";
+const DEEPINFRA_KEY="";
+const GITHUB_KEY="";
+const CONSOLE_KEY="";
+const CLOUDFLARE_KEY="";
 let CF=CLOUDFLARE_KEY.split(":");let CLOUDFLARE_ACCOUNT_ID=CF[0]||"",CF_KEY=CF.slice(1).join(":")||"";
 let chatHistory=[];try{chatHistory=JSON.parse(localStorage.getItem("classic_history")||"[]");if(!Array.isArray(chatHistory))chatHistory=[]}catch(e){chatHistory=[]}
 let memory=localStorage.getItem("classic_memory")||"",selectedImage="",recorder,chunks=[],controller=null,lastUser="",voiceReply=false;
@@ -98,8 +98,8 @@ let fd=new FormData();
 fd.append("file",new Blob(chunks,{type:recorder.mimeType||"audio/webm"}),"voice.webm");
 fd.append("model","whisper-large-v3-turbo");fd.append("temperature","0");
 fd.append("prompt","Hausa and English. Sannu, lafiya lau, waye kai, wa ya kirkire ka, Ibrahim Mannir Dalhatu, Classic AI. Hello, who are you, who created you.");
-let r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+KEY},body:fd});
-let j=await r.json();wait.remove();
+let r=await fetch("https://classicalai.ibrahimmannir180.workers.dev/transcribe",{method:"POST",body:fd});
+let j=await r.json();
 if(j.text){inp.value=j.text.trim();send(true)}else add("Voice error: "+(j.error?.message||"try again"),"a");
 }catch(e){wait.remove();add("Voice error: "+e.message,"a")}};
 recorder.start(250);mic.innerText="⏹️";add("Recording... speak close to phone, Hausa or English, press ⏹️","a",false);
@@ -111,7 +111,7 @@ return fetch(url,Object.assign({},opt,{signal:c.signal})).finally(()=>clearTimeo
 async function askAI(body){
 try{body.max_completion_tokens=body.max_tokens||600;delete body.max_tokens;
 if(String(body.model).includes("gpt-oss"))body.reasoning_effort="low";
-let r=await timedFetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+KEY},body:JSON.stringify(body)},40000);
+let r=await timedFetch("https://classicalai.ibrahimmannir180.workers.dev/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)},40000);
 let j=await r.json();
 let ans=j.choices?.[0]?.message?.content||"";
 if(!ans)window.lastErr="Groq: "+(j.error?.message||JSON.stringify(j).slice(0,200));
