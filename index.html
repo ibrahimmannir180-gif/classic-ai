@@ -137,7 +137,7 @@ window.lastErr=model+": "+(j.error?.message||JSON.stringify(j).slice(0,200));
 return ""}
 async function askLive(system,content){
 try{
-let rss="https://news.google.com/rss/search?q="+encodeURIComponent("Nigeria when:1d")+"&hl=en-NG&gl=NG&ceid=NG:en";
+let rss="https://news.google.com/rss/search?q="+encodeURIComponent(content)+"&hl=en-NG&gl=NG&ceid=NG:en";
 let r=await timedFetch("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(rss),{},30000);
 let j=await r.json();
 let items=(j.items||[]).slice(0,8);
