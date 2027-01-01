@@ -73,7 +73,6 @@ function quick(t){inp.value=t;send()}
 function exportChat(){let txt=chatHistory.map(x=>(x.role=="user"?"You: ":"Classic AI: ")+x.content).join("\n\n");
 let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain"}));a.download="ClassicAI-chat.txt";a.click()}
 function shareText(t){if(navigator.share)navigator.share({title:"Classic AI",text:t});else{navigator.clipboard.writeText(t);alert("Copied")}}
-function speak(t){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t.replace(/🔊 Listen|📋 Copy|✅ Copied|↗️ Share|🔄 Again|[*#]/g,""));u.lang=isHausa(t)?"ha-NG":"en-US";speechSynthesis.speak(u)}
 function stopGen(){if(controller)controller.abort();speechSynthesis.cancel()}
 chatHistory.forEach(x=>add(x.content,x.role=="user"?"u":"a"));
 if(!chatHistory.length)add("Hello! / Sannu! I am Classic AI. Ask me in English or Hausa. / Ka tambaye ni da Turanci ko Hausa. Upload image 📷, send voice 🎤, or say 'draw a lion'.","a");
@@ -101,8 +100,8 @@ fd.append("model","whisper-large-v3-turbo");fd.append("temperature","0");
 fd.append("prompt","Hausa and English. Sannu, lafiya lau, waye kai, wa ya kirkire ka, Ibrahim Mannir Dalhatu, Classic AI. Hello, who are you, who created you.");
 let r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+KEY},body:fd});
 let j=await r.json();wait.remove();
-if(j.text){inp.value=j.text.trim();send(true)}else add("Voice error, try again. / Kuskuren murya, sake gwadawa.","a");
-}catch(e){wait.remove();add("Voice error, try again. / Kuskuren murya, sake gwadawa.","a")}};
+if(j.text){inp.value=j.text.trim();send(true)}else add("Voice error: "+(j.error?.message||"try again"),"a");
+}catch(e){wait.remove();add("Voice error: "+e.message,"a")}};
 recorder.start(250);mic.innerText="⏹️";add("Recording... speak close to phone, Hausa or English, press ⏹️","a",false);
 }catch(e){add("Microphone blocked. Allow microphone permission.","a")}}
 function timedFetch(url,opt,ms){
@@ -112,19 +111,30 @@ return fetch(url,Object.assign({},opt,{signal:c.signal})).finally(()=>clearTimeo
 async function askAI(body){
 try{body.max_completion_tokens=body.max_tokens||600;delete body.max_tokens;
 if(String(body.model).includes("gpt-oss"))body.reasoning_effort="low";
-let r=await timedFetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+KEY},body:JSON.stringify(body)},30000);
-let j=await r.json();return j.choices?.[0]?.message?.content||""}catch(e){return ""}}
+let r=await timedFetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+KEY},body:JSON.stringify(body)},40000);
+let j=await r.json();
+let ans=j.choices?.[0]?.message?.content||"";
+if(!ans)window.lastErr="Groq: "+(j.error?.message||JSON.stringify(j).slice(0,200));
+return ans}catch(e){window.lastErr="Groq: "+e.message;return ""}}
 async function askGemini(system,content){
 try{let old=chatHistory.slice(-4).map(x=>(x.role=="user"?"User: ":"Classic AI: ")+String(x.content).slice(0,500)).join("\n");
-let r=await timedFetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":GEMINI_KEY},
-body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{parts:[{text:old+"\nUser: "+content}]}],tools:[{google_search:{}}],generationConfig:{temperature:.7,maxOutputTokens:800}})},30000);
-let j=await r.json();return j.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"";
-}catch(e){return ""}}
+let r=await timedFetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":GEMINI_KEY},
+body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{parts:[{text:old+"\nUser: "+content}]}],tools:[{google_search:{}}],generationConfig:{maxOutputTokens:800}})},30000);
+let j=await r.json();
+let ans=j.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"";
+if(!ans)window.lastErr="Gemini: "+(j.error?.message||JSON.stringify(j).slice(0,200));
+return ans;
+}catch(e){window.lastErr="Gemini: "+e.message;return ""}}
 async function askGeminiLive(system,content){
-try{let r=await timedFetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":GEMINI_KEY},
-body:JSON.stringify({systemInstruction:{parts:[{text:system+" Search live. Give today's real answer with date. Never say you have no live access."}]},contents:[{parts:[{text:content}]}],tools:[{google_search:{}}],generationConfig:{temperature:.7,maxOutputTokens:1000}})},40000);
-let j=await r.json();return j.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"";
-}catch(e){return ""}}
+for(let model of ["gemini-3.5-flash-lite","gemini-3.8-flash","gemini-2.5-flash"]){
+try{let r=await timedFetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":GEMINI_KEY},
+body:JSON.stringify({systemInstruction:{parts:[{text:system+" Search live. Give today's real answer with date."}]},contents:[{parts:[{text:content}]}],tools:[{google_search:{}}],generationConfig:{maxOutputTokens:1000}})},40000);
+let j=await r.json();
+let ans=j.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"";
+if(ans)return ans;
+window.lastErr=model+": "+(j.error?.message||JSON.stringify(j).slice(0,200));
+}catch(e){window.lastErr=model+": "+e.message}}
+return ""}
 async function askCloudflare(system,content){
 try{if(CLOUDFLARE_KEY.includes("PASTE_")||!CF_KEY)return "";
 let r=await timedFetch("https://api.cloudflare.com/client/v4/accounts/"+CLOUDFLARE_ACCOUNT_ID+"/ai/run/@cf/meta/llama-3.1-8b-instruct",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+CF_KEY},
@@ -160,13 +170,14 @@ for(let p of providers){try{if(!p.key||p.key.includes("PASTE_"))continue;
 let r=await timedFetch(p.url,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+p.key},
 body:JSON.stringify({model:p.model,messages:[{role:"system",content:system},{role:"user",content:content}],temperature:.7,max_tokens:600})},15000);
 let j=await r.json();let ans=j.choices?.[0]?.message?.content;if(ans)return ans;
-}catch(e){if(controller&&controller.signal.aborted)return ""}}
+window.lastErr=p.url+": "+(j.error?.message||JSON.stringify(j).slice(0,150));
+}catch(e){window.lastErr=p.url+": "+e.message;if(controller&&controller.signal.aborted)return ""}}
 return await askCloudflare(system,content)}
 function speak(t){speechSynthesis.cancel();let clean=t.replace(/🔊 Listen|📋 Copy|✅ Copied|↗️ Share|🔄 Again|[*#]/g,"");let u=new SpeechSynthesisUtterance(clean);
 u.lang=/[\u0600-\u06FF]/.test(clean)?"ar":/[\u4e00-\u9fff]/.test(clean)?"zh-CN":/[\u0400-\u04FF]/.test(clean)?"ru":/[\u0900-\u097F]/.test(clean)?"hi":isHausa(clean)?"ha-NG":/\b(bonjour|merci|je|vous|est)\b/i.test(clean)?"fr":/\b(hola|gracias|usted|está)\b/i.test(clean)?"es":/\b(olá|obrigado|você|está)\b/i.test(clean)?"pt":"en-US";
 speechSynthesis.speak(u)}
 async function send(fromVoice){
-try{voiceReply=!!fromVoice;
+try{voiceReply=!!fromVoice;window.lastErr="";
 let content=inp.value.trim();if(!content&&selectedImage)content="What is in this image? Describe it.";if(!content){alert("Write message first");return}inp.value="";lastUser=content;
 add(content,"u",false);let hausa=isHausa(content);
 if(/^(time|date|what time|karfe nawa|ƙarfe nawa)/i.test(content)){let ans=(hausa?"Yanzu ":"Now is ")+new Date().toLocaleString();add(ans,"a");if(voiceReply)speak(ans);return}
@@ -194,7 +205,6 @@ selectedImage="";controller=new AbortController();document.getElementById("stopB
 let ans="";
 if(need&&!hadImage){
   ans=await askGeminiLive(system,content);
-  if(!ans)ans=await askAI({model:"groq/compound-mini",messages:[{role:"system",content:system},{role:"user",content:content}],max_tokens:800});
   if(!ans)ans=await askAI(body);
   if(!ans)ans=await askGemini(system,content);
 }else if(hadImage){
@@ -204,7 +214,7 @@ if(need&&!hadImage){
   if(!ans)ans=await askAI(body);
   if(!ans)ans=await askGemini(system,content);
 }
-if(!ans){wait.innerText=hausa?"Server ya cika, jira dakika 1 ka sake gwadawa.":"Server busy, wait 1 minute and try again.";document.getElementById("stopBtn").style.display="none";return}
+if(!ans){wait.innerText="Error: "+(window.lastErr||"no answer");document.getElementById("stopBtn").style.display="none";return}
 ans=ans.replace(/OpenAI|ChatGPT|Meta AI|Gemini|Google AI/gi,"Classic AI");
 wait.remove();add(ans,"a");if(voiceReply)speak(ans);
 chatHistory.push({role:"user",content},{role:"assistant",content:ans.slice(0,1000)});save();
