@@ -206,7 +206,7 @@ let ans="";
 if(need&&!hadImage){
   ans=await askAI(body);
   if(!ans){let g=window.lastErr;ans=await askGeminiLive(system,content);if(!ans)window.lastErr=g+" | "+window.lastErr}
-}
+}else if(hadImage){
 
 
 }else if(hadImage){
