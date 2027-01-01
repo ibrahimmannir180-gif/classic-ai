@@ -142,7 +142,9 @@ let r=await timedFetch("https://api.gdeltproject.org/api/v2/doc/doc?query="+enco
 let j=await r.json();let arts=j.articles||[];
 if(!arts.length)throw "no news";
 let heads=arts.map((a,i)=>(i+1)+". "+a.title+" ("+(a.domain||"")+" "+(a.seendate||"")+")").join("\n");
-return await askOthers(system+" Use only these live headlines. Give date. Do not invent.",content+"\n\nLive headlines:\n"+heads);
+let out=await askOthers(system,content+"\n\nI fetched these live headlines for you. Summarize them. Do not say you have no live access:\n"+heads);
+if(!out||/don't have live|no live|can't reliably|cannot reliably/i.test(out))return "📰 Live headlines:\n"+heads;
+return out;
 }catch(e){window.lastErr="Live: "+e.message;return ""}}
 async function askCloudflare(system,content){
 try{if(CLOUDFLARE_KEY.includes("PASTE_")||!CF_KEY)return "";
