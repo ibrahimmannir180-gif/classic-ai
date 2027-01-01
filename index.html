@@ -138,7 +138,7 @@ return ""}
 async function askLive(system,content){
 try{
 let rss="https://news.google.com/rss/search?q="+encodeURIComponent("Nigeria when:1d")+"&hl=en-NG&gl=NG&ceid=NG:en";
-let r=await timedFetch("https://api.allorigins.win/raw?url="+encodeURIComponent(rss),{},15000);
+let r=await timedFetch("https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(rss),{},30000);
 let txt=await r.text();
 let xml=new DOMParser().parseFromString(txt,"text/xml");
 let items=[...xml.querySelectorAll("item")].slice(0,8);
