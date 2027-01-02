@@ -98,7 +98,7 @@ let fd=new FormData();
 fd.append("file",new Blob(chunks,{type:recorder.mimeType||"audio/webm"}),"voice.webm");
 fd.append("model","whisper-large-v3-turbo");fd.append("temperature","0");
 fd.append("prompt","Hausa and English. Sannu, lafiya lau, waye kai, wa ya kirkire ka, Ibrahim Mannir Dalhatu, Classic AI. Hello, who are you, who created you.");
-let r=await fetch("https://classicalai.ibrahimmannir180.workers.dev/transcribe",{method:"POST",body:fd});
+let r=await fetch("https://classicalai.ibrahimmannir180.workers.dev/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(msgs)});
 let j=await r.json();
 if(j.text){inp.value=j.text.trim();send(true)}else add("Voice error: "+(j.error?.message||"try again"),"a");
 }catch(e){wait.remove();add("Voice error: "+e.message,"a")}};
