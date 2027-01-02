@@ -107,15 +107,20 @@ recorder.start(250);mic.innerText="⏹️";add("Recording... speak close to phon
 function timedFetch(url,opt,ms){
 let c=new AbortController();let t=setTimeout(()=>c.abort(),ms||20000);
 if(controller)controller.signal.addEventListener("abort",()=>c.abort(),{once:true});
-return fetch(url,Object.assign({},opt,{signal:c.signal})).finally(()=>clearTimeout(t))}
-async function askAI(body){
-try{body.max_completion_tokens=body.max_tokens||600;delete body.max_tokens;
-if(String(body.model).includes("gpt-oss"))body.reasoning_effort="low";
-let r=await timedFetch("https://classicalai.ibrahimmannir180.workers.dev/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)},40000);
-let j=await r.json();
-let ans=j.choices?.[0]?.message?.content||"";
-if(!ans)window.lastErr="Groq: "+(j.error?.message||JSON.stringify(j).slice(0,200));
-return ans}catch(e){window.lastErr="Groq: "+e.message;return ""}}
+async function askAI(msgs){
+ let r=await fetch("https://classicalai.ibrahimmannir180.workers.dev/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,model:document.getElementById('model').value})});
+ let j=await r.json().catch(()=>({}));
+ if(!r.ok) throw new Error("Groq "+r.status+" "+JSON.stringify(j));
+ return j.choices?.[0]?.message?.content||j.reply||j.response||j.text||"";
+}
+
+
+
+
+
+
+
+
 async function askGemini(system,content){
 try{let old=chatHistory.slice(-4).map(x=>(x.role=="user"?"User: ":"Classic AI: ")+String(x.content).slice(0,500)).join("\n");
 let r=await timedFetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":GEMINI_KEY},
@@ -241,9 +246,9 @@ if(need&&!hadImage){
 
   ans=await askAI(body);
 }else{
-  ans=await askOthers(system,content);
-  if(!ans)ans=await askAI(body);
-  if(!ans)ans=await askGemini(system,content);
+  ans=await askAI(body);
+  
+  
 }
 if(!ans){wait.innerText="Error: "+(window.lastErr||"no answer");document.getElementById("stopBtn").style.display="none";return}
 ans=ans.replace(/OpenAI|ChatGPT|Meta AI|Gemini|Google AI/gi,"Classic AI");
