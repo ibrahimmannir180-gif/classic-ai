@@ -42,7 +42,7 @@ code{background:#0003;padding:2px 5px;border-radius:5px}pre{background:#0005;pad
 </div>
 <script>
 window.onerror=function(m){alert("Code error: "+m)};
-const WORKER="https://classicalai.ibrahimmannir180.workers.dev";
+const WORKER="https://classicai.ibrahimmannir180.workers.dev";
 let chatHistory=[];try{chatHistory=JSON.parse(localStorage.getItem("classic_history")||"[]");if(!Array.isArray(chatHistory))chatHistory=[]}catch(e){chatHistory=[]}
 let memory=localStorage.getItem("classic_memory")||"",selectedImage="",recorder,chunks=[],controller=null,lastUser="",voiceReply=false,learningEnglish=false;
 const chat=document.getElementById("chat"),inp=document.getElementById("inp");
